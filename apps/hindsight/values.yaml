@@ -53,7 +53,7 @@ api:
     # inference. hs-rerank-1 local (PyTorch fp32) measured 218s/300 candidates on
     # 2 cores, and the onnx provider needs an extra missing from the stock image
     # (both tested 2026-11-11) — reverted to OpenRouter.
-    HINDSIGHT_API_RERANKER_PROVIDER: rrf
+    HINDSIGHT_API_RERANKER_PROVIDER: openrouter
     HINDSIGHT_API_RERANKER_OPENROUTER_MODEL: voyageai/rerank-2.5-lite
     HINDSIGHT_API_RERANKER_LOCAL_MODEL: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
     HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
