@@ -13,3 +13,4 @@ Manifest validation
 - `bash scripts/validate-manifests.sh`
 
 Flux migration ownership is recorded in `docs/manifest-ownership.md`.
+DNS / Tunnel / Access orientation: `docs/cloudflare-dns.md`.
