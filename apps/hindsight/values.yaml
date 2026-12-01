@@ -1,0 +1,99 @@
+# Hindsight Helm chart 1.1.0; do not commit secrets here.
+# Runtime Secret: hindsight/hindsight-runtime (created out of band).
+# Database: existing CloudNativePG, namespace pg; postgres.yaml creates
+# a dedicated role and database. Public ingress remains disabled.
+existingSecret: hindsight-runtime
+
+postgresql:
+  enabled: false
+  external:
+    host: my-pgsql-cluster-rw.pg.svc.cluster.local
+    port: 5432
+    database: hindsight
+    username: hindsight_app
+
+api:
+  replicaCount: 1
+  # The first startup migrates hundreds of DB revisions and loads CPU models.
+  # A short liveness delay kills the container before it can bind port 8888.
+  livenessProbe:
+    httpGet:
+      path: /health/live
+      port: 8888
+    initialDelaySeconds: 300
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  service:
+    # MetalLB allocates a LAN-only 192.168.11.x address for Hermes.
+    # No public DNS/ingress is created by this chart.
+    type: LoadBalancer
+    port: 8888
+    targetPort: 8888
+  env:
+    HINDSIGHT_API_LLM_PROVIDER: openai-codex
+    HINDSIGHT_API_LLM_MODEL: gpt-6-luna
+    HINDSIGHT_API_LLM_MAX_CONCURRENT: "2"
+    # Independently authorized, persistent Codex OAuth home. No tokens in Helm.
+    # Retain, Reflect, and other operations share the same primary and fallback.
+    HINDSIGHT_API_LLM_CHATGPT_HOME: /home/hindsight/.hindsight/chatgpt/private
+    HINDSIGHT_API_LLM_CODEX_HOME: /home/hindsight/.hindsight/chatgpt/private/codex
+    # OpenRouter fallback key is injected from the existing Hindsight runtime
+    # ExternalSecret as HINDSIGHT_API_LLM_1_API_KEY, not kept in values.yaml.
+    HINDSIGHT_API_LLM_1_PROVIDER: openrouter
+    HINDSIGHT_API_LLM_1_MODEL: qwen/qwen3-30b-a3b-instruct-2507
+    HINDSIGHT_API_LLM_STRATEGY: '{"mode":"failover"}'
+    # The shared CNPG cluster has 200 max connections; avoid reserving 100.
+    HINDSIGHT_API_DB_POOL_MIN_SIZE: "2"
+    HINDSIGHT_API_DB_POOL_MAX_SIZE: "15"
+    # The personal memory bank is primarily Japanese with English tech terms.
+    # Pin multilingual models *before* storing any embeddings.
+    HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    # Voyage reranking via the existing OpenRouter key; paid API, no local model
+    # inference. hs-rerank-1 local (PyTorch fp32) measured 218s/300 candidates on
+    # 2 cores, and the onnx provider needs an extra missing from the stock image
+    # (both tested 2026-11-11) — reverted to OpenRouter.
+    HINDSIGHT_API_RERANKER_PROVIDER: openrouter
+    HINDSIGHT_API_RERANKER_OPENROUTER_MODEL: voyageai/rerank-2.5-lite
+    HINDSIGHT_API_RERANKER_LOCAL_MODEL: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+    HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+    HINDSIGHT_API_MCP_ENABLED: "true"
+  resources:
+    requests:
+      cpu: 400m
+      memory: 1Gi
+    limits:
+      cpu: 2000m
+      memory: 4Gi
+  persistence:
+    modelCache:
+      enabled: false
+  extraVolumes:
+    - name: chatgpt-oauth
+      persistentVolumeClaim:
+        claimName: hindsight-chatgpt-oauth
+  extraVolumeMounts:
+    - name: chatgpt-oauth
+      mountPath: /home/hindsight/.hindsight/chatgpt
+
+# Public Control Plane access is protected by Cloudflare Access.
+# The in-LAN LoadBalancer is independently password-protected via the
+# HINDSIGHT_CP_ACCESS_KEY sourced from the ExternalSecret; no key in values.
+controlPlane:
+  enabled: true
+  service:
+    type: LoadBalancer
+    port: 3000
+    targetPort: 3000
+  # Leave room for a rolling replacement on the CPU-constrained worker node.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2Gi
+worker:
+  enabled: false
+ingress:
+  enabled: false
