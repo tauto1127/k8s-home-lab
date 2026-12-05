@@ -106,6 +106,63 @@ spec:
           port: 9411
     alloy-metrics:
       enabled: true
+      # Scrape CloudNativePG instance metrics (port 9187) and forward to the
+      # existing grafana_cloud_metrics remote_write. CNPG has no ServiceMonitor
+      # discovery in this chart, so it is scraped by endpoint discovery.
+      extraConfig: |-
+        discovery.kubernetes "cnpg_pods" {
+          role = "pod"
+          namespaces {
+            names = ["pg"]
+          }
+        }
+
+        discovery.relabel "cnpg_pods" {
+          targets = discovery.kubernetes.cnpg_pods.targets
+          rule {
+            source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
+            regex         = "my-pgsql-cluster"
+            action        = "keep"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_phase"]
+            regex         = "Running"
+            action        = "keep"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_ip"]
+            target_label  = "__address__"
+            replacement   = "$1:9187"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_namespace"]
+            target_label  = "namespace"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_name"]
+            target_label  = "pod"
+          }
+          rule {
+            source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
+            target_label  = "cluster_name"
+          }
+          rule {
+            target_label  = "job"
+            replacement   = "integrations/cloudnativepg"
+          }
+        }
+
+        prometheus.scrape "cnpg" {
+          targets          = discovery.relabel.cnpg_pods.output
+          job_name         = "integrations/cloudnativepg"
+          scrape_interval  = "30s"
+          scrape_timeout   = "10s"
+          scheme           = "http"
+          clustering {
+            enabled = true
+          }
+          forward_to = [prometheus.remote_write.grafana_cloud_metrics.receiver]
+        }
       alloy:
         extraEnv:
           - name: GCLOUD_RW_API_KEY
