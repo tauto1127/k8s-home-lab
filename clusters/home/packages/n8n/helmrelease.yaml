@@ -6,7 +6,7 @@ metadata:
 spec:
   interval: 30m
   timeout: 10m
-  suspend: false
+  suspend: true
   releaseName: n8n
   targetNamespace: n8n
   storageNamespace: n8n
