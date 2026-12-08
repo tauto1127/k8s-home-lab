@@ -65,7 +65,7 @@ newspicksToReaderActivation:
   reason: newspicks-to-reader は新規 workload で adopt 対象の Helm release がない。raw Deployment を外側 Kustomization から直接適用するため、外側 Kustomization の suspend のみで活性化する。
 
 n8nActivation:
-  stage: app-active
+  stage: config-active
   reason: n8n app activation adopts the existing Helm release after the outer Kustomization and OCI chart contract were verified.
 
 jellyfinActivation:
