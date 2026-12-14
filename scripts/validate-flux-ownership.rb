@@ -94,30 +94,6 @@ ESO_CONTROLLER_ACTIVATION_CONTRACT = {
         "name" => "external-secrets"
       },
       {
-        "apiVersion" => "cert-manager.io/v1",
-        "kind" => "Issuer",
-        "namespace" => "external-secrets",
-        "name" => "bitwarden-ca-selfsigned"
-      },
-      {
-        "apiVersion" => "cert-manager.io/v1",
-        "kind" => "Certificate",
-        "namespace" => "external-secrets",
-        "name" => "bitwarden-sdk-ca"
-      },
-      {
-        "apiVersion" => "cert-manager.io/v1",
-        "kind" => "Issuer",
-        "namespace" => "external-secrets",
-        "name" => "bitwarden-ca-issuer"
-      },
-      {
-        "apiVersion" => "cert-manager.io/v1",
-        "kind" => "Certificate",
-        "namespace" => "external-secrets",
-        "name" => "bitwarden-tls-certs"
-      },
-      {
         "apiVersion" => "helm.toolkit.fluxcd.io/v2",
         "kind" => "HelmRelease",
         "namespace" => "external-secrets",
@@ -156,7 +132,7 @@ ESO_CONTROLLER_ACTIVATION_CONTRACT = {
         }
       }
     },
-    "safety" => {"installCRDs" => true, "bitwardenSdkServerEnabled" => true}
+    "safety" => {"installCRDs" => true, "bitwardenSdkServerEnabled" => false}
   }]
 }.freeze
 ESO_CONFIG_ACTIVATION_CONTRACT = {
@@ -171,12 +147,6 @@ ESO_CONFIG_ACTIVATION_CONTRACT = {
         "apiVersion" => "external-secrets.io/v1",
         "kind" => "ClusterSecretStore",
         "namespace" => "",
-        "name" => "secret-store-provider"
-      },
-      {
-        "apiVersion" => "external-secrets.io/v1",
-        "kind" => "ClusterSecretStore",
-        "namespace" => "",
         "name" => "onepassword"
       }
     ]
@@ -184,152 +154,6 @@ ESO_CONFIG_ACTIVATION_CONTRACT = {
   "activeHelmReleases" => ESO_CONTROLLER_ACTIVATION_CONTRACT["activeHelmReleases"]
 }.freeze
 
-CSI_SECRETS_STORE_KUSTOMIZATION = {
-  "apiVersion" => "kustomize.toolkit.fluxcd.io/v1",
-  "kind" => "Kustomization",
-  "namespace" => "flux-system",
-  "name" => "csi-secrets-store",
-  "path" => "./clusters/home/packages/csi-secrets-store",
-  "inventory" => [
-    {
-      "apiVersion" => "source.toolkit.fluxcd.io/v1",
-      "kind" => "HelmRepository",
-      "namespace" => "flux-system",
-      "name" => "secrets-store-csi-driver"
-    },
-    {
-      "apiVersion" => "helm.toolkit.fluxcd.io/v2",
-      "kind" => "HelmRelease",
-      "namespace" => "kube-system",
-      "name" => "csi-secrets-store"
-    }
-  ]
-}.freeze
-CSI_SECRETS_STORE_STABLE_INVENTORY = [
-  {
-    "apiVersion" => "apiextensions.k8s.io/v1",
-    "kind" => "CustomResourceDefinition",
-    "namespace" => "",
-    "name" => "secretproviderclasses.secrets-store.csi.x-k8s.io"
-  },
-  {
-    "apiVersion" => "apiextensions.k8s.io/v1",
-    "kind" => "CustomResourceDefinition",
-    "namespace" => "",
-    "name" => "secretproviderclasspodstatuses.secrets-store.csi.x-k8s.io"
-  },
-  {
-    "apiVersion" => "v1",
-    "kind" => "ServiceAccount",
-    "namespace" => "kube-system",
-    "name" => "secrets-store-csi-driver"
-  },
-  {
-    "apiVersion" => "rbac.authorization.k8s.io/v1",
-    "kind" => "ClusterRole",
-    "namespace" => "",
-    "name" => "secretproviderclasses-admin-role"
-  },
-  {
-    "apiVersion" => "rbac.authorization.k8s.io/v1",
-    "kind" => "ClusterRole",
-    "namespace" => "",
-    "name" => "secretproviderclasses-viewer-role"
-  },
-  {
-    "apiVersion" => "rbac.authorization.k8s.io/v1",
-    "kind" => "ClusterRole",
-    "namespace" => "",
-    "name" => "secretproviderclasspodstatuses-viewer-role"
-  },
-  {
-    "apiVersion" => "rbac.authorization.k8s.io/v1",
-    "kind" => "ClusterRole",
-    "namespace" => "",
-    "name" => "secretproviderclasses-role"
-  },
-  {
-    "apiVersion" => "rbac.authorization.k8s.io/v1",
-    "kind" => "ClusterRoleBinding",
-    "namespace" => "",
-    "name" => "secretproviderclasses-rolebinding"
-  },
-  {
-    "apiVersion" => "apps/v1",
-    "kind" => "DaemonSet",
-    "namespace" => "kube-system",
-    "name" => "csi-secrets-store-secrets-store-csi-driver"
-  },
-  {
-    "apiVersion" => "storage.k8s.io/v1",
-    "kind" => "CSIDriver",
-    "namespace" => "",
-    "name" => "secrets-store.csi.k8s.io"
-  }
-].freeze
-CSI_SECRETS_STORE_ARTIFACT = {
-  "url" => "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-1.4.8.tgz",
-  "sha256" => "894ee5351f615184af4ad0f4ea03be35485e65bc1797c10e315fcd1bcc3aef13",
-  "crdInventory" => {
-    "pathPrefix" => "secrets-store-csi-driver/crds/",
-    "count" => 2,
-    "setSha256" => "43551fdd7c965bd461dc91d6c08448e0d501e1abd378b2bfb09c24170f79f258"
-  },
-  "resourceInventory" => CSI_SECRETS_STORE_STABLE_INVENTORY
-}.freeze
-CSI_SECRETS_STORE_HELM_RELEASE = {
-  "apiVersion" => "helm.toolkit.fluxcd.io/v2",
-  "kind" => "HelmRelease",
-  "namespace" => "kube-system",
-  "name" => "csi-secrets-store",
-  "owner" => {
-    "apiVersion" => "kustomize.toolkit.fluxcd.io/v1",
-    "kind" => "Kustomization",
-    "namespace" => "flux-system",
-    "name" => "csi-secrets-store"
-  },
-  "chart" => {
-    "name" => "secrets-store-csi-driver",
-    "version" => "1.4.8",
-    "repository" => {
-      "apiVersion" => "source.toolkit.fluxcd.io/v1",
-      "kind" => "HelmRepository",
-      "namespace" => "flux-system",
-      "name" => "secrets-store-csi-driver",
-      "url" => "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts"
-    },
-    "artifact" => CSI_SECRETS_STORE_ARTIFACT
-  },
-  "safety" => {"disableHooks" => true, "linuxCRDsEnabled" => false}
-}.freeze
-CSI_SECRETS_STORE_ACTIVATION_CONTRACT = {
-  "activeKustomizations" => ESO_CONFIG_ACTIVATION_CONTRACT["activeKustomizations"] + [CSI_SECRETS_STORE_KUSTOMIZATION],
-  "activeHelmReleases" => ESO_CONFIG_ACTIVATION_CONTRACT["activeHelmReleases"] + [CSI_SECRETS_STORE_HELM_RELEASE]
-}.freeze
-
-ESO_CONFIG_STORE_IDENTITY = "external-secrets.io/v1/ClusterSecretStore//secret-store-provider"
-ESO_CONFIG_STORE_POLICY = {
-  "apiVersion" => "external-secrets.io/v1",
-  "kind" => "ClusterSecretStore",
-  "namespace" => "",
-  "name" => "secret-store-provider"
-}.freeze
-ESO_CONFIG_STORE_SPEC = {
-  "provider" => {
-    "gcpsm" => {
-      "auth" => {
-        "secretRef" => {
-          "secretAccessKeySecretRef" => {
-            "name" => "gcpsm-secret",
-            "key" => "secret-access-credentials",
-            "namespace" => "gcpsm-secret"
-          }
-        }
-      },
-      "projectID" => "269357193809"
-    }
-  }
-}.freeze
 ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY = "external-secrets.io/v1/ClusterSecretStore//onepassword"
 ESO_CONFIG_ONEPASSWORD_STORE_POLICY = {
   "apiVersion" => "external-secrets.io/v1",
@@ -412,12 +236,11 @@ TEST_FIXTURE_ACTIVATION_CONTRACT = {
 ACTIVATION_PHASE_CONTRACTS = {
   "eso-controller" => ESO_CONTROLLER_ACTIVATION_CONTRACT,
   "eso-config" => ESO_CONFIG_ACTIVATION_CONTRACT,
-  "csi-secrets-store" => CSI_SECRETS_STORE_ACTIVATION_CONTRACT,
   # This reserved phase is usable only by the offline fake transport in test-validation.rb.
   # Its .invalid artifact URL makes it fail closed under the real CI transport.
   "test-fixture-helm-adoption" => TEST_FIXTURE_ACTIVATION_CONTRACT
 }.freeze
-ESO_CONFIG_ACTIVE_PHASES = %w[eso-config csi-secrets-store].freeze
+ESO_CONFIG_ACTIVE_PHASES = %w[eso-config].freeze
 
 def eso_config_active_phase?(phase)
   ESO_CONFIG_ACTIVE_PHASES.include?(phase.to_s)
@@ -427,7 +250,6 @@ def active_cluster_secret_store_policies_for_phase(phase)
   return {} unless eso_config_active_phase?(phase)
 
   {
-    ESO_CONFIG_STORE_IDENTITY => ESO_CONFIG_STORE_POLICY.merge("spec" => ESO_CONFIG_STORE_SPEC),
     ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY => ESO_CONFIG_ONEPASSWORD_STORE_POLICY.merge("spec" => ESO_CONFIG_ONEPASSWORD_STORE_SPEC)
   }
 end
@@ -676,8 +498,6 @@ def validate_activation_phase_contract!(activation, failures)
   expected_kustomization = ESO_CONTROLLER_ACTIVATION_CONTRACT.fetch("activeKustomizations").first
   expected_helm_release = ESO_CONTROLLER_ACTIVATION_CONTRACT.fetch("activeHelmReleases").first
   expected_config_kustomization = ESO_CONFIG_ACTIVATION_CONTRACT.fetch("activeKustomizations").find { |entry| entry["name"] == "eso-config" }
-  expected_csi_kustomization = CSI_SECRETS_STORE_KUSTOMIZATION
-  expected_csi_helm_release = CSI_SECRETS_STORE_HELM_RELEASE
   known_identity_present = Array(activation["activeKustomizations"]).any? do |entry|
     entry.is_a?(Hash) && %w[apiVersion kind namespace name].all? { |field| entry[field] == expected_kustomization[field] }
   end
@@ -687,22 +507,12 @@ def validate_activation_phase_contract!(activation, failures)
   known_config_identity_present = Array(activation["activeKustomizations"]).any? do |entry|
     entry.is_a?(Hash) && %w[apiVersion kind namespace name].all? { |field| entry[field] == expected_config_kustomization[field] }
   end
-  if known_identity_present && !["eso-controller", "eso-config", "csi-secrets-store"].include?(phase)
-    failures << "Flux ESO controller identities must use fluxActivation phase eso-controller, eso-config, or csi-secrets-store"
+  if known_identity_present && !["eso-controller", "eso-config"].include?(phase)
+    failures << "Flux ESO controller identities must use fluxActivation phase eso-controller or eso-config"
   end
-  if known_config_identity_present && !["eso-config", "csi-secrets-store"].include?(phase)
-    failures << "Flux ESO config identities must use fluxActivation phase eso-config or csi-secrets-store"
+  if known_config_identity_present && phase != "eso-config"
+    failures << "Flux ESO config identities must use fluxActivation phase eso-config"
   end
-  known_csi_identity_present = Array(activation["activeKustomizations"]).any? do |entry|
-    entry.is_a?(Hash) && %w[apiVersion kind namespace name].all? { |field| entry[field] == expected_csi_kustomization[field] }
-  end
-  known_csi_identity_present ||= Array(activation["activeHelmReleases"]).any? do |entry|
-    entry.is_a?(Hash) && %w[apiVersion kind namespace name].all? { |field| entry[field] == expected_csi_helm_release[field] }
-  end
-  if known_csi_identity_present && phase != "csi-secrets-store"
-    failures << "Flux CSI identities must use fluxActivation phase csi-secrets-store"
-  end
-
   expected_contract = ACTIVATION_PHASE_CONTRACTS[phase]
   unless expected_contract
     failures << "fluxActivation phase is not recognized: #{phase}"
@@ -902,14 +712,6 @@ def validate_eso_config_kustomization!(document, failures)
   failures << "active Kustomization eso-config: wait must be true" unless spec["wait"] == true
   unless spec["dependsOn"] == [{"name" => "eso-controller"}]
     failures << "active Kustomization eso-config: dependsOn must exactly be [{name: eso-controller}]"
-  end
-end
-
-def validate_csi_secrets_store_kustomization!(document, failures)
-  spec = document.fetch("spec", {})
-  failures << "active Kustomization csi-secrets-store: wait must be true" unless spec["wait"] == true
-  unless spec["dependsOn"] == [{"name" => "eso-config"}]
-    failures << "active Kustomization csi-secrets-store: dependsOn must exactly be [{name: eso-config}]"
   end
 end
 
@@ -1511,9 +1313,6 @@ flux_entries.each do |source_path, resource|
     expected_path = active_kustomization_policies.fetch(flux_id)["path"]
     failures << "active Kustomization path must be #{expected_path}: #{flux_id}" unless spec["path"] == expected_path
     validate_eso_config_kustomization_for_phase!(activation&.fetch("phase", nil), name, namespace, resource, failures)
-    if activation && activation["phase"] == "csi-secrets-store" && name == "csi-secrets-store" && namespace == "flux-system"
-      validate_csi_secrets_store_kustomization!(resource, failures)
-    end
   else
     failures << "Flux Kustomization #{name}: prune must be false" unless spec["prune"] == false
     failures << "Flux Kustomization #{name}: suspend must be true" unless spec["suspend"] == true

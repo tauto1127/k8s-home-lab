@@ -123,14 +123,14 @@ releases:
             QUEUE_HEALTH_CHECK_ACTIVE:
               value: "true"
       - extraManifests:
-          - apiVersion: external-secrets.io/v1beta1
+          - apiVersion: external-secrets.io/v1
             kind: ExternalSecret
             metadata:
               name: n8n-key
               namespace: n8n
             spec:
               secretStoreRef:
-                name: secret-store-provider
+                name: onepassword
                 kind: ClusterSecretStore # or ClusterSecretStore
               refreshInterval: "24h"
               target:
@@ -139,6 +139,5 @@ releases:
               data:
                 - secretKey: n8n-key
                   remoteRef:
-                    key: n8n-key
-                    version: "latest"
+                    key: n8n-key/password
                     decodingStrategy: None # can be None, Base64, Base64URL or Auto
