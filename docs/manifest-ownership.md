@@ -6,8 +6,8 @@
 Fluxが現在そのリソースを所有していることを意味しない。PR #43は停止状態の
 移行準備だった。bootstrapは別途適用済みで、2026-09-07の読み取り確認ではFluxの
 4 controllerとrootが稼働している。PR #46のESO controller移行はReady確認まで完了済み。
-今回のGit desiredではESO controller、ESO config、CSIが有効で、Nextcloudは停止中。
-CSIの実機移行成功とchart artifact fingerprintは、専用preflightとマージ後に個別に確認する。
+今回のGit desiredではESO controllerとESO configが有効で、Nextcloudは停止中。
+2026-12にシークレットの正本は1Password（`onepassword` ClusterSecretStore、vault `home-lab`）へ移行済み。GCP Secret Managerの`secret-store-provider`、Bitwarden SDK server、Secrets Store CSI DriverはGitから削除した。すべて`prune: false`のため、live側の残骸は手動で削除する。
 
 ## 分類
 
@@ -47,9 +47,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
 | `middlewares/cert-manager/helmfile.yaml` | migration-pending | 依存するresourceより先にcontroller releaseを変換する。 |
 | `middlewares/couchdb/*.yaml` | flux-candidate | workload、PVC、ConfigMap、ExternalSecret、package Kustomization。 |
-| `clusters/home/packages/eso-config/clustersecretstore.yaml` | migration-pending | 既存`ClusterSecretStore`のGit owner。今回のdesiredではESO controllerのReadyを依存条件として有効化。specはliveと一致、移行成功はマージ後に確認する。`gcpsm-secret`のdataは取り込まない。 |
-| `clusters/home/packages/csi-secrets-store/*.yaml` | migration-pending | live 1.4.8の既存Helm releaseを`kube-system`へ移すFlux package。外側は`eso-config`に依存し、外側Kustomizationと内側HelmReleaseを同一commitで有効化する。公式archive SHA256、CRD集合、stable no-hooks inventoryをpolicyに固定するが、live CRD/schema/ownershipの不一致は停止条件とする。 |
-| `middlewares/secrets-store-csi-driver/helmfile.yaml` | migration-pending | CSIの旧所有境界を参照専用として保持する。live 1.4.8をFlux移行baselineに固定し、Renovate PR #28の1.6.0は別管理。 |
+| `clusters/home/packages/eso-config/clustersecretstore.yaml` | migration-pending | `onepassword` ClusterSecretStoreのGit owner。ESO controllerのReadyを依存条件として有効化。`external-secrets/onepassword-sa-token`は手動作成でGitに取り込まない。 |
 | `middlewares/grafana/grafana-external-secrets.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/grafana/external-secret.yaml`。secret materialは外部に保持する。 |
 | `middlewares/grafana/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。OTLP 名は live `gc-otlp-endpoint`。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/grafana/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Grafana k8s-monitoring app-active。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。親 chart `k8s-monitoring` 3.5.3 のみ。既存 Helm release を `disableTakeOwnership: true` で adopt する。alloy 4本は Alloy CR の子で、alloy-operator が管理する。helmfile は Ready 後の別PRで archive する。 |
@@ -64,7 +62,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `pv/test-pvc.yaml` | excluded | test PVCは現在もBoundのため、cleanupは別途storageの判断が必要。 |
 | `clusters/home/flux-system/gotk-components.yaml` | bootstrap | Flux `v2.9.3`のCRD/controller/RBAC。生成物とupstream bytesのSHA256をpolicyで検証し、公式bundleの`cluster-admin`付与を含むcluster適用は別承認とする。 |
 | `clusters/home/flux-system/gotk-sync.yaml` | bootstrap | public GitRepositoryとactive root Kustomization。rootは`flux-system/`だけをcomposeし、`packages/`を直接所有しない。 |
-| `clusters/home/flux-system/sync.yaml` | migration-pending | 9つのpackage Kustomization定義。ESO controller/config/CSI、Memos、n8n、Jellyfin、newspicks-to-reader、Grafanaは`suspend: false`、Nextcloudは`suspend: true`。全て`prune: false`。CSIは`eso-config`に、Nextcloud、n8n、Grafana、newspicks-to-readerはESO controller/configに依存する。Memos、n8n、Jellyfin、Grafanaの内側HelmReleaseも`suspend: false`。 |
+| `clusters/home/flux-system/sync.yaml` | migration-pending | 8つのpackage Kustomization定義。ESO controller/config、Memos、n8n、Jellyfin、newspicks-to-reader、Grafanaは`suspend: false`、Nextcloudは`suspend: true`。全て`prune: false`。Nextcloud、n8n、Grafana、newspicks-to-readerはESO controller/configに依存する。Memos、n8n、Jellyfin、Grafanaの内側HelmReleaseも`suspend: false`。 |
 | `clusters/home/packages/newspicks-to-reader/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | newspicks-to-reader app-active package。新規 workload。外側Kustomizationは`suspend: false`、`prune: false`。raw Deployment 2本（ingest / fulltext）、PVC、ExternalSecret、Ingress。imageは`ghcr.io/tauto1127/newspicks-to-reader:0.1.0@sha256:917378f6244b9d8b15f41d3ed28319cd9155da2f62cc9ea1ca5e05b8b849b360`。GHCR private のため imagePullSecret と remote key 3 件が前提。 |
 | `clusters/home/packages/eso-controller/helmrelease.yaml` | flux-managed | PR #46で移行済み。初回upgrade成功、Ready、chart artifact digest一致を確認済み。 |
 
@@ -82,7 +80,7 @@ bindingは意図的にpackageから除外している。
 適用していない。
 
 - ESOのGit定義はPR #43から`clusters/home/packages/eso-controller/helmrelease.yaml`に存在し、PR #46で既存Helm release（chart `external-secrets-0.14.4`）のFlux管理への移行を完了した。2026-09-07の読み取り確認でもHelmReleaseはReadyだった。このPRはcontrollerを再度有効化するものではなく、既存の`ClusterSecretStore`だけをESO config packageでFlux管理へ移す。旧`middlewares/external-secrets-operator/helmfile.yaml`が管理していたのはESO本体ではなくSecrets Store CSI Driverである。
-- Secrets Store CSI Driverは、Git desiredとliveを`secrets-store-csi-driver` 1.4.8へ固定する。公式archive URL/SHA256とstable no-hooks 10 resource inventoryは専用preflightで確認済みだが、live CRD schema/ownership、rendered child、image digestの完全一致は未証明であり、1.6.0へのupgrade（Renovate PR #28）は対象外とする。
+- Secrets Store CSI Driverは2026-12に使用Podがないことを確認して廃止した。
 - Nextcloudはlive Helm chart `9.1.3`で、Podが使用中の`33.0.5-apache` image digestに固定した。liveはExternalSecretが生成する`nextcloud-db-secret`を参照しているため、Helmfileも同じSecret名とキーを参照し、chartの既定資格情報Secretをrenderしない。ExternalSecret自体のGit ownerとHelm chartの全valuesが一致したことまでは確認していないため、HelmRelease化は引き続き`migration-pending`とする。
 - Nextcloud valuesは不完全で、既存releaseをupgradeするとchart defaultsへ戻る危険がある。Ingress/PVC/NFS/Service/cron/probes/TLS、既存release adoptionと完全parityが証明されるまで`activation-blocked`で停止し、runbook対象外とする。Secret値を取得せず証明できない場合はvaluesを補完しない。
 - `activation-blocked` annotationはCI markerでありFlux nativeの強制機構ではない。Nextcloudの外側Kustomizationだけを手動resumeするとExternalSecretが先に適用され得るため、CLI resume/手動unsuspendは禁止する。将来activationにはSecret適用phaseの分離またはadmission policyを必須とする。

@@ -37,4 +37,4 @@ spec:
   values:
     installCRDs: true
     bitwarden-sdk-server:
-      enabled: true
+      enabled: false

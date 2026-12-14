@@ -57,4 +57,4 @@ curl -sS -X POST https://newspicks-to-reader.takutk.com/ingest \
 ## トークンの扱い
 
 - `NP2R_HOME_TOKEN` はショートカット内にだけ置き、スクショ共有しない。
-- 漏れたら Bitwarden/GSM の `newspicks-to-reader-home-token` を差し替え、ExternalSecret の refresh を待ってショートカットを更新する。
+- 漏れたら 1Password（vault `home-lab`）の `newspicks-to-reader-home-token` を差し替え、ExternalSecret の refresh を待ってショートカットを更新する。

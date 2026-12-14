@@ -77,8 +77,8 @@ grafanaActivation:
   reason: Grafana app activation adopts the existing parent Helm release after the outer Kustomization and ESO-backed credentials were verified. Alloy child releases stay owned by alloy-operator.
 
 fluxActivation:
-  phase: csi-secrets-store
-  reason: Keep the adopted ESO controller and ClusterSecretStore active, then adopt only the existing CSI Helm release after its read-only preflight; keep Nextcloud suspended.
+  phase: eso-config
+  reason: Keep the adopted ESO controller and the 1Password ClusterSecretStore active. The GCP Secret Manager store, Bitwarden SDK server and Secrets Store CSI driver are retired; keep Nextcloud suspended.
   activeKustomizations:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
@@ -94,22 +94,6 @@ fluxActivation:
           kind: HelmRepository
           namespace: flux-system
           name: external-secrets
-        - apiVersion: cert-manager.io/v1
-          kind: Issuer
-          namespace: external-secrets
-          name: bitwarden-ca-selfsigned
-        - apiVersion: cert-manager.io/v1
-          kind: Certificate
-          namespace: external-secrets
-          name: bitwarden-sdk-ca
-        - apiVersion: cert-manager.io/v1
-          kind: Issuer
-          namespace: external-secrets
-          name: bitwarden-ca-issuer
-        - apiVersion: cert-manager.io/v1
-          kind: Certificate
-          namespace: external-secrets
-          name: bitwarden-tls-certs
         - apiVersion: helm.toolkit.fluxcd.io/v2
           kind: HelmRelease
           namespace: external-secrets
@@ -123,25 +107,7 @@ fluxActivation:
         - apiVersion: external-secrets.io/v1
           kind: ClusterSecretStore
           namespace: ""
-          name: secret-store-provider
-        - apiVersion: external-secrets.io/v1
-          kind: ClusterSecretStore
-          namespace: ""
           name: onepassword
-    - apiVersion: kustomize.toolkit.fluxcd.io/v1
-      kind: Kustomization
-      namespace: flux-system
-      name: csi-secrets-store
-      path: ./clusters/home/packages/csi-secrets-store
-      inventory:
-        - apiVersion: source.toolkit.fluxcd.io/v1
-          kind: HelmRepository
-          namespace: flux-system
-          name: secrets-store-csi-driver
-        - apiVersion: helm.toolkit.fluxcd.io/v2
-          kind: HelmRelease
-          namespace: kube-system
-          name: csi-secrets-store
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
@@ -308,76 +274,7 @@ fluxActivation:
             sha256: 51dbe482afd6f8851e6693859e183f79527035615fccf4dacc9b49eb683ed495
       safety:
         installCRDs: true
-        bitwardenSdkServerEnabled: true
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      namespace: kube-system
-      name: csi-secrets-store
-      owner:
-        apiVersion: kustomize.toolkit.fluxcd.io/v1
-        kind: Kustomization
-        namespace: flux-system
-        name: csi-secrets-store
-      chart:
-        name: secrets-store-csi-driver
-        version: 1.4.8
-        repository:
-          apiVersion: source.toolkit.fluxcd.io/v1
-          kind: HelmRepository
-          namespace: flux-system
-          name: secrets-store-csi-driver
-          url: https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts
-        artifact:
-          url: https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-1.4.8.tgz
-          sha256: 894ee5351f615184af4ad0f4ea03be35485e65bc1797c10e315fcd1bcc3aef13
-          crdInventory:
-            pathPrefix: secrets-store-csi-driver/crds/
-            count: 2
-            setSha256: 43551fdd7c965bd461dc91d6c08448e0d501e1abd378b2bfb09c24170f79f258
-          resourceInventory:
-            - apiVersion: apiextensions.k8s.io/v1
-              kind: CustomResourceDefinition
-              namespace: ""
-              name: secretproviderclasses.secrets-store.csi.x-k8s.io
-            - apiVersion: apiextensions.k8s.io/v1
-              kind: CustomResourceDefinition
-              namespace: ""
-              name: secretproviderclasspodstatuses.secrets-store.csi.x-k8s.io
-            - apiVersion: v1
-              kind: ServiceAccount
-              namespace: kube-system
-              name: secrets-store-csi-driver
-            - apiVersion: rbac.authorization.k8s.io/v1
-              kind: ClusterRole
-              namespace: ""
-              name: secretproviderclasses-admin-role
-            - apiVersion: rbac.authorization.k8s.io/v1
-              kind: ClusterRole
-              namespace: ""
-              name: secretproviderclasses-viewer-role
-            - apiVersion: rbac.authorization.k8s.io/v1
-              kind: ClusterRole
-              namespace: ""
-              name: secretproviderclasspodstatuses-viewer-role
-            - apiVersion: rbac.authorization.k8s.io/v1
-              kind: ClusterRole
-              namespace: ""
-              name: secretproviderclasses-role
-            - apiVersion: rbac.authorization.k8s.io/v1
-              kind: ClusterRoleBinding
-              namespace: ""
-              name: secretproviderclasses-rolebinding
-            - apiVersion: apps/v1
-              kind: DaemonSet
-              namespace: kube-system
-              name: csi-secrets-store-secrets-store-csi-driver
-            - apiVersion: storage.k8s.io/v1
-              kind: CSIDriver
-              namespace: ""
-              name: secrets-store.csi.k8s.io
-      safety:
-        disableHooks: true
-        linuxCRDsEnabled: false
+        bitwardenSdkServerEnabled: false
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       namespace: memos

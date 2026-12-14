@@ -56,44 +56,27 @@ def test_cumulative_activation_validation
   validate_activation_phase_contract!(previous_config_activation, failures)
   assert(failures.empty?, "previous eso-config phase contract was rejected: #{failures.join('; ')}")
   assert(eso_config_active_phase?("eso-config"), "eso-config phase lost its cumulative ESO config contract")
-  assert(eso_config_active_phase?("csi-secrets-store"), "CSI phase lost its cumulative ESO config contract")
+  assert(!eso_config_active_phase?("csi-secrets-store"), "retired CSI phase still enables ESO config resources")
   assert(!eso_config_active_phase?("eso-controller"), "ESO controller phase incorrectly gained ESO config resources")
-  assert(active_cluster_secret_store_policies_for_phase("eso-config").key?(ESO_CONFIG_STORE_IDENTITY), "eso-config phase lost ClusterSecretStore policy")
-  assert(active_cluster_secret_store_policies_for_phase("csi-secrets-store").key?(ESO_CONFIG_STORE_IDENTITY), "CSI phase lost ClusterSecretStore policy")
+  assert(active_cluster_secret_store_policies_for_phase("eso-config").keys == [ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY], "eso-config phase must allow only the 1Password ClusterSecretStore")
   assert(active_cluster_secret_store_policies_for_phase("eso-controller").empty?, "ESO controller phase incorrectly gained ClusterSecretStore policy")
 
-  csi_kustomization = CSI_SECRETS_STORE_ACTIVATION_CONTRACT.fetch("activeKustomizations").find { |entry| entry["name"] == "csi-secrets-store" }
-  csi_release = CSI_SECRETS_STORE_ACTIVATION_CONTRACT.fetch("activeHelmReleases").find { |entry| entry["name"] == "csi-secrets-store" }
-  assert(csi_kustomization.fetch("inventory").map { |entry| entry["name"] } == ["secrets-store-csi-driver", "csi-secrets-store"], "CSI inventory must contain repository and HelmRelease")
-  assert(csi_release.dig("chart", "name") == "secrets-store-csi-driver", "CSI chart name drifted")
-  assert(csi_release.dig("chart", "version") == "1.4.8", "CSI chart version drifted")
-  assert(csi_release.dig("chart", "artifact", "url") == "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts/secrets-store-csi-driver-1.4.8.tgz", "CSI artifact URL drifted")
-  assert(csi_release.dig("chart", "artifact", "sha256") == "894ee5351f615184af4ad0f4ea03be35485e65bc1797c10e315fcd1bcc3aef13", "CSI artifact digest drifted")
-  assert(csi_release.dig("chart", "artifact", "crdInventory", "count") == 2, "CSI CRD inventory count drifted")
-  assert(csi_release.dig("chart", "artifact", "crdInventory", "setSha256") == "43551fdd7c965bd461dc91d6c08448e0d501e1abd378b2bfb09c24170f79f258", "CSI CRD set digest drifted")
-  assert(csi_release.dig("chart", "artifact", "resourceInventory").length == 10, "CSI stable inventory count drifted")
-  assert(csi_release.dig("safety", "disableHooks") == true, "CSI hook safety gate drifted")
-  assert(csi_release.dig("safety", "linuxCRDsEnabled") == false, "CSI CRD value safety gate drifted")
-
-  store = {"spec" => Marshal.load(Marshal.dump(ESO_CONFIG_STORE_SPEC))}
+  store = {"spec" => Marshal.load(Marshal.dump(ESO_CONFIG_ONEPASSWORD_STORE_SPEC))}
   store_failures = []
-  validate_active_cluster_secret_store!(store, ESO_CONFIG_STORE_IDENTITY, {"spec" => ESO_CONFIG_STORE_SPEC}, store_failures)
+  validate_active_cluster_secret_store!(store, ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY, {"spec" => ESO_CONFIG_ONEPASSWORD_STORE_SPEC}, store_failures)
   assert(store_failures.empty?, "reviewed ClusterSecretStore spec was rejected")
 
   mutated_store = Marshal.load(Marshal.dump(store))
-  mutated_store["spec"]["provider"]["gcpsm"]["projectID"] = "123"
+  mutated_store["spec"]["provider"]["onepasswordSDK"]["vault"] = "other"
   store_failures = []
-  validate_active_cluster_secret_store!(mutated_store, ESO_CONFIG_STORE_IDENTITY, {"spec" => ESO_CONFIG_STORE_SPEC}, store_failures)
-  assert(store_failures.any? { |failure| failure.include?("spec must exactly match") }, "projectID drift was accepted")
+  validate_active_cluster_secret_store!(mutated_store, ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY, {"spec" => ESO_CONFIG_ONEPASSWORD_STORE_SPEC}, store_failures)
+  assert(store_failures.any? { |failure| failure.include?("spec must exactly match") }, "vault drift was accepted")
 
   mutated_store = Marshal.load(Marshal.dump(store))
-  mutated_store["spec"]["provider"]["gcpsm"]["auth"]["secretRef"]["secretAccessKeySecretRef"]["key"] = "wrong"
+  mutated_store["spec"]["provider"]["onepasswordSDK"]["auth"]["serviceAccountSecretRef"]["key"] = "wrong"
   store_failures = []
-  validate_active_cluster_secret_store!(mutated_store, ESO_CONFIG_STORE_IDENTITY, {"spec" => ESO_CONFIG_STORE_SPEC}, store_failures)
+  validate_active_cluster_secret_store!(mutated_store, ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY, active_cluster_secret_store_policies_for_phase("eso-config").fetch(ESO_CONFIG_ONEPASSWORD_STORE_IDENTITY), store_failures)
   assert(store_failures.any? { |failure| failure.include?("spec must exactly match") }, "credential key drift was accepted")
-  csi_store_failures = []
-  validate_active_cluster_secret_store!(mutated_store, ESO_CONFIG_STORE_IDENTITY, active_cluster_secret_store_policies_for_phase("csi-secrets-store").fetch(ESO_CONFIG_STORE_IDENTITY), csi_store_failures)
-  assert(csi_store_failures.any? { |failure| failure.include?("spec must exactly match") }, "CSI phase accepted ClusterSecretStore spec drift")
 
   mutated_activation = Marshal.load(Marshal.dump(activation))
   mutated_activation.fetch("activeKustomizations").find { |entry| entry["name"] == "eso-config" }["inventory"].clear
@@ -113,37 +96,13 @@ def test_cumulative_activation_validation
   validate_activation_phase_contract!(mutated_activation, failures)
   assert(failures.any? { |failure| failure.include?("ESO config identities must use fluxActivation phase eso-config") }, "ESO config phase bypass was accepted")
 
-  mutated_activation = Marshal.load(Marshal.dump(activation))
-  mutated_activation.fetch("activeKustomizations").find { |entry| entry["name"] == "csi-secrets-store" }["inventory"].pop
-  failures = []
-  validate_activation_phase_contract!(mutated_activation, failures)
-  assert(failures.any? { |failure| failure.include?("activeKustomizations contract") }, "CSI inventory drift was accepted")
-
-  mutated_activation = Marshal.load(Marshal.dump(activation))
-  mutated_activation.fetch("activeHelmReleases").find { |entry| entry["name"] == "csi-secrets-store" }.fetch("chart").fetch("artifact")["sha256"] = "0" * 64
-  failures = []
-  validate_activation_phase_contract!(mutated_activation, failures)
-  assert(failures.any? { |failure| failure.include?("activeHelmReleases contract") }, "CSI artifact drift was accepted")
-
-  mutated_activation = Marshal.load(Marshal.dump(activation))
-  mutated_activation.fetch("activeHelmReleases").find { |entry| entry["name"] == "csi-secrets-store" }.fetch("chart").fetch("artifact").fetch("crdInventory")["setSha256"] = "0" * 64
-  failures = []
-  validate_activation_phase_contract!(mutated_activation, failures)
-  assert(failures.any? { |failure| failure.include?("activeHelmReleases contract") }, "CSI CRD set checksum drift was accepted")
-
   fixture_files = safe_archive_files(FIXTURE_CHART_ASSET, "fixture chart")
   fixture_crd_paths = fixture_files.keys.select { |path| path.start_with?("external-secrets/templates/crds/") }
   mutated_fixture_files = fixture_files.merge(fixture_crd_paths.fetch(0) => fixture_files.fetch(fixture_crd_paths.fetch(0)) + "mutation")
   assert(
     archive_file_set_sha256(mutated_fixture_files, fixture_crd_paths) != FIXTURE_CHART_CRD_SET_SHA,
-    "CSI-style CRD inventory checksum accepted mutated CRD bytes"
+    "CRD inventory checksum accepted mutated CRD bytes"
   )
-
-  mutated_activation = Marshal.load(Marshal.dump(activation))
-  mutated_activation.fetch("activeHelmReleases").find { |entry| entry["name"] == "csi-secrets-store" }.fetch("safety")["disableHooks"] = false
-  failures = []
-  validate_activation_phase_contract!(mutated_activation, failures)
-  assert(failures.any? { |failure| failure.include?("activeHelmReleases contract") }, "CSI hook safety drift was accepted")
 
   config_failures = []
   validate_eso_config_kustomization!({"spec" => {"wait" => true, "dependsOn" => [{"name" => "eso-controller"}]}}, config_failures)
@@ -152,20 +111,10 @@ def test_cumulative_activation_validation
   validate_eso_config_kustomization!({"spec" => {"wait" => false, "dependsOn" => [{"name" => "other"}]}}, config_failures)
   assert(config_failures.any? { |failure| failure.include?("wait must be true") }, "wait:false was accepted")
   assert(config_failures.any? { |failure| failure.include?("dependsOn must exactly") }, "dependency drift was accepted")
-  csi_config_failures = []
-  validate_eso_config_kustomization_for_phase!("csi-secrets-store", "eso-config", "flux-system", {"spec" => {"wait" => false, "dependsOn" => [{"name" => "other"}]}}, csi_config_failures)
-  assert(csi_config_failures.any? { |failure| failure.include?("wait must be true") }, "CSI phase accepted eso-config wait:false")
-  assert(csi_config_failures.any? { |failure| failure.include?("dependsOn must exactly") }, "CSI phase accepted eso-config dependency drift")
   controller_config_failures = []
   validate_eso_config_kustomization_for_phase!("eso-controller", "eso-config", "flux-system", {"spec" => {"wait" => false, "dependsOn" => [{"name" => "other"}]}}, controller_config_failures)
   assert(controller_config_failures.empty?, "ESO controller phase incorrectly validated ESO config")
 
-  csi_failures = []
-  validate_csi_secrets_store_kustomization!({"spec" => {"wait" => true, "dependsOn" => [{"name" => "eso-config"}]}}, csi_failures)
-  assert(csi_failures.empty?, "reviewed CSI dependency contract was rejected")
-  csi_failures = []
-  validate_csi_secrets_store_kustomization!({"spec" => {"wait" => true, "dependsOn" => [{"name" => "eso-controller"}]}}, csi_failures)
-  assert(csi_failures.any? { |failure| failure.include?("dependsOn must exactly") }, "CSI dependency bypass was accepted")
 end
 
 def build_fixture_chart_archive
