@@ -35,7 +35,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mcp
-          image: ghcr.io/tauto1127/taskchuter_mcp@sha256:f2292ff89f79a4bde34640c23347db9a708471c6699fcfc3ccbb6c6848973891
+          image: ghcr.io/tauto1127/taskchuter_mcp@sha256:b68ca7e2cd80eb69640a80164c6c224950cd6c9d13edbf97ac6568daf0cb5912
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
