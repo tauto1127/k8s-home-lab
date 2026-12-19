@@ -1,5 +1,7 @@
 # ESO config の Flux 管理移行
 
+> **[アーカイブ / 2026-12-19]** この文書は2026-09時点の移行記録。GCP Secret Manager（`secret-store-provider`、`gcpsm-secret`）は2026-12-14に1Passwordへ一本化済みで、2026-12-19にGCP側のSecret 30件とサービスアカウント `kubernetes@` を削除した。現行の正本は `ClusterSecretStore/onepassword`（vault `home-lab`）。以下は履歴であり、手順として実行しないこと。
+
 対象は既存の `ClusterSecretStore/secret-store-provider` 1件だけ。
 Git上の接続設定は変更せず、`Kustomization/flux-system/eso-config` を有効にする。
 先行するESO controllerはPR #46で移行済み。このphase完了後にCSIを別の cumulative

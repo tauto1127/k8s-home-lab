@@ -1,5 +1,7 @@
 # Secrets Store CSI Driver の Flux 管理移行
 
+> **[アーカイブ / 2026-12-19]** この文書は2026-09時点の移行記録。GCP Secret Manager（`secret-store-provider`、`gcpsm-secret`）は2026-12-14に1Passwordへ一本化済みで、2026-12-19にGCP側のSecret 30件とサービスアカウント `kubernetes@` を削除した。現行の正本は `ClusterSecretStore/onepassword`（vault `home-lab`）。以下は履歴であり、手順として実行しないこと。
+
 このrunbookは、既存の `kube-system/csi-secrets-store` Helm release を
 Flux 管理へ移す cumulative phase `csi-secrets-store` のGit変更と、read-only preflightの
 確認済み事項・残る停止条件を記録する。
