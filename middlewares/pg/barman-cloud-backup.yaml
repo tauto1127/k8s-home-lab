@@ -1,5 +1,6 @@
-# The access secret is intentionally not committed. Create/update
-# pg-b2-credentials in the pg namespace from Bitwarden before applying this.
+# The access secret is intentionally not committed. pg-b2-credentials is
+# synced from 1Password (home-lab/pg-b2-credentials) by
+# pg-b2-external-secret.yaml.
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
