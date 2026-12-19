@@ -1,5 +1,7 @@
 # Flux PR2 read-only Git/live比較
 
+> **[アーカイブ / 2026-12-19]** この文書は2026-09時点の移行記録。GCP Secret Manager（`secret-store-provider`、`gcpsm-secret`）は2026-12-14に1Passwordへ一本化済みで、2026-12-19にGCP側のSecret 30件とサービスアカウント `kubernetes@` を削除した。現行の正本は `ClusterSecretStore/onepassword`（vault `home-lab`）。以下は履歴であり、手順として実行しないこと。
+
 確認日: 2026-09-06
 対象: PR #43でmerge済みの準備定義（旧branch `chore/flux-pr2-ownership-boundaries`）
 
