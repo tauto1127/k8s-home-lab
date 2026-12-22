@@ -49,7 +49,7 @@ spec:
           # ACCESS_KEY を設定すると /healthz にも認証がかかるため、httpGet ではなく exec で確認する。
           livenessProbe:
             exec:
-              command: &health
+              command:
                 - sh
                 - -c
                 - curl -fsS "http://localhost:1200/healthz?key=$ACCESS_KEY" > /dev/null
@@ -58,7 +58,10 @@ spec:
             timeoutSeconds: 10
           readinessProbe:
             exec:
-              command: *health
+              command:
+                - sh
+                - -c
+                - curl -fsS "http://localhost:1200/healthz?key=$ACCESS_KEY" > /dev/null
             initialDelaySeconds: 10
             periodSeconds: 15
             timeoutSeconds: 10
