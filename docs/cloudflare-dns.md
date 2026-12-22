@@ -49,6 +49,7 @@ CNAME-flattened names resolve to the home IP `114.186.120.91`.
 | `minio.s3.takutk.com` | CNAME `home.takutk.com` | Public asset URLs; keep working during any MinIO/RustFS cutover |
 | `nc.takutk.com` | CNAME `home.takutk.com` | CT100 Nginx `192.168.11.15` → Nextcloud |
 | `rt.takutk.com` | CNAME `home.takutk.com` | Research host `rt` (SSH port 7000) |
+| `rsshub.takutk.com` | Proxied → `jitaku` | Kong `192.168.11.211:80` → RSSHub; `ACCESS_KEY`, not Access (RSS readers cannot pass the login) |
 | `hermes.takutk.com` | Proxied → `jitaku` | Hermes Web UI; Cloudflare Access |
 | `playground.takutk.com` | Proxied → `jitaku` | SSH to an old IP; public HTTP is 502. Do not hijack |
 | `rdc.takutk.com` | Proxied → `jitaku` | `192.168.11.163:1337` (OliveTin); Access app `rdc`, policy `main-root` |

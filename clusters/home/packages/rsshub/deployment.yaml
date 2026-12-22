@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rsshub
+  namespace: rsshub
+  labels:
+    app.kubernetes.io/name: rsshub
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rsshub
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rsshub
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rsshub
+          image: docker.io/diygod/rsshub:2026-12-22@sha256:851496e8e1adaa92bdf063dc1efdf8d426eb1527c83ff260e80fce057da574c9
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 1200
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: HOME
+              value: /tmp
+            - name: NO_LOGFILES
+              value: "true"
+            - name: CACHE_TYPE
+              value: redis
+            - name: REDIS_URL
+              value: redis://rsshub-redis:6379/
+            - name: ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rsshub-secrets
+                  key: ACCESS_KEY
+          # ACCESS_KEY を設定すると /healthz にも認証がかかるため、httpGet ではなく exec で確認する。
+          livenessProbe:
+            exec:
+              command: &health
+                - sh
+                - -c
+                - curl -fsS "http://localhost:1200/healthz?key=$ACCESS_KEY" > /dev/null
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+          readinessProbe:
+            exec:
+              command: *health
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi

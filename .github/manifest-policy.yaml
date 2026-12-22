@@ -163,6 +163,40 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
+      name: rsshub
+      path: ./clusters/home/packages/rsshub
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: rsshub
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: rsshub
+          name: rsshub-secrets
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: rsshub
+          name: rsshub-redis
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: rsshub
+          name: rsshub
+        - apiVersion: v1
+          kind: Service
+          namespace: rsshub
+          name: rsshub
+        - apiVersion: v1
+          kind: Service
+          namespace: rsshub
+          name: rsshub-redis
+        - apiVersion: networking.k8s.io/v1
+          kind: Ingress
+          namespace: rsshub
+          name: rsshub
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
       name: n8n
       path: ./clusters/home/packages/n8n
       inventory:

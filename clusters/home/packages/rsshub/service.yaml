@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rsshub
+  namespace: rsshub
+  labels:
+    app.kubernetes.io/name: rsshub
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 1200
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: rsshub
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rsshub-redis
+  namespace: rsshub
+  labels:
+    app.kubernetes.io/name: rsshub-redis
+spec:
+  type: ClusterIP
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+  selector:
+    app.kubernetes.io/name: rsshub-redis
