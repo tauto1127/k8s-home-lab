@@ -1762,7 +1762,9 @@ def test_jellyfin_preparation_contract
     "v1/PersistentVolume//jellyfin-config-local-pv",
     "v1/PersistentVolume//jellyfin-pv",
     "v1/PersistentVolumeClaim/jellyfin/jellyfin-claim",
+    "v1/PersistentVolumeClaim/jellyfin/jellyfin-config-backup",
     "v1/PersistentVolumeClaim/jellyfin/jellyfin-config-local",
+    "batch/v1/CronJob/jellyfin/jellyfin-config-backup",
     "helm.toolkit.fluxcd.io/v2/HelmRelease/jellyfin/jellyfin",
     "source.toolkit.fluxcd.io/v1/HelmRepository/flux-system/jellyfin"
   ], "Jellyfin package resource inventory drifted")
