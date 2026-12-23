@@ -31,7 +31,8 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/dashboard/dashboard-ingress.yaml`, `dashboard-user-root.yaml`, `kustomization.yaml` | flux-candidate | DashboardのroutingとServiceAccount。 |
 | `apps/dashboard/crb-user-root.yaml` | migration-pending | `cluster-admin`を付与する。reconciliationの前にleast privilegeへ置き換える。 |
 | `apps/dashboard/helmfile.yaml` | migration-pending | アーカイブ済みのDashboardを、retired repositoryの7.13.0に固定している。HelmReleaseへ変換する前に、Headlampを評価する。 |
-| `apps/immich/*.yaml` | flux-candidate | 削除した`.env`とinspector Podは対象外。machine-learningの`release` tagは、image parityを確認するまでpolicy exceptionとして残す。 |
+| `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 |
+| `apps/audiobookshelf/` | flux-candidate | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
 | `apps/jellyfin/jellyfin-pvc.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/jellyfin/pvc.yaml`。media claim と static PV。 |
 | `apps/jellyfin/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/jellyfin/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Jellyfin app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart `jellyfin` 3.2.0。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
@@ -61,7 +62,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `pv/test-pvc.yaml` | excluded | test PVCは現在もBoundのため、cleanupは別途storageの判断が必要。 |
 | `clusters/home/flux-system/gotk-components.yaml` | bootstrap | Flux `v2.9.3`のCRD/controller/RBAC。生成物とupstream bytesのSHA256をpolicyで検証し、公式bundleの`cluster-admin`付与を含むcluster適用は別承認とする。 |
 | `clusters/home/flux-system/gotk-sync.yaml` | bootstrap | public GitRepositoryとactive root Kustomization。rootは`flux-system/`だけをcomposeし、`packages/`を直接所有しない。 |
-| `clusters/home/flux-system/sync.yaml` | migration-pending | 8つのpackage Kustomization定義。ESO controller/config、Memos、n8n、Jellyfin、newspicks-to-reader、Grafanaは`suspend: false`、Nextcloudは`suspend: true`。全て`prune: false`。Nextcloud、n8n、Grafana、newspicks-to-readerはESO controller/configに依存する。Memos、n8n、Jellyfin、Grafanaの内側HelmReleaseも`suspend: false`。 |
+| `clusters/home/flux-system/sync.yaml` | flux-managed | パッケージの同期と依存関係を定義。Nextcloud のみ停止中で、全パッケージ `prune: false`。 |
 | `clusters/home/packages/newspicks-to-reader/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | newspicks-to-reader app-active package。新規 workload。外側Kustomizationは`suspend: false`、`prune: false`。raw Deployment 2本（ingest / fulltext）、PVC、ExternalSecret、Ingress。imageは`ghcr.io/tauto1127/newspicks-to-reader:0.1.0@sha256:917378f6244b9d8b15f41d3ed28319cd9155da2f62cc9ea1ca5e05b8b849b360`。GHCR private のため imagePullSecret と remote key 3 件が前提。 |
 | `clusters/home/packages/eso-controller/helmrelease.yaml` | flux-managed | PR #46で移行済み。初回upgrade成功、Ready、chart artifact digest一致を確認済み。 |
 

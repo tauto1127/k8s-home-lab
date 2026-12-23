@@ -532,6 +532,7 @@ def validate_activation_phase_contract!(activation, failures)
             ["flux-system", "jellyfin"],
             ["flux-system", "grafana"],
             ["flux-system", "newspicks-to-reader"],
+            ["flux-system", "immich"],
             ["flux-system", "rsshub"]
           ].include?(pair)
         else

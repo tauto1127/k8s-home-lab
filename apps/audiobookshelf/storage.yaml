@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: audiobookshelf-config-worker-pv
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 10Gi
+  hostPath:
+    path: /var/lib/audiobookshelf/config
+    type: DirectoryOrCreate
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - k8s-worker-node-2
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: audiobookshelf-local
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: audiobookshelf-library-pv
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 100Gi
+  nfs:
+    path: /mnt/md0/nextcloud/takuto1127/files/Audiobookshelf
+    server: 192.168.11.9
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-config
+  namespace: audiobookshelf
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: audiobookshelf-local
+  volumeName: audiobookshelf-config-worker-pv
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audiobookshelf-library
+  namespace: audiobookshelf
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: ''
+  volumeName: audiobookshelf-library-pv

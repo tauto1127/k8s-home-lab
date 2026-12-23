@@ -153,6 +153,84 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
+      name: immich
+      path: ./clusters/home/packages/immich
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: immich
+        - apiVersion: v1
+          kind: ConfigMap
+          namespace: immich
+          name: env
+        - apiVersion: v1
+          kind: ConfigMap
+          namespace: immich
+          name: immich-server-cm1
+        - apiVersion: v1
+          kind: Service
+          namespace: immich
+          name: immich-machine-learning
+        - apiVersion: v1
+          kind: Service
+          namespace: immich
+          name: immich-mysql
+        - apiVersion: v1
+          kind: Service
+          namespace: immich
+          name: immich-redis
+        - apiVersion: v1
+          kind: Service
+          namespace: immich
+          name: immich-server
+        - apiVersion: v1
+          kind: PersistentVolume
+          namespace: ""
+          name: database-pv
+        - apiVersion: v1
+          kind: PersistentVolume
+          namespace: ""
+          name: immich-upload-pv
+        - apiVersion: v1
+          kind: PersistentVolume
+          namespace: ""
+          name: model-cache-pv
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: immich
+          name: database-claim0
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: immich
+          name: immich-server-claim0
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: immich
+          name: model-cache
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: immich
+          name: database
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: immich
+          name: immich-machine-learning
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: immich
+          name: immich-server
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: immich
+          name: redis
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: immich
+          name: immich-external-secrets
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
       name: rsshub
       path: ./clusters/home/packages/rsshub
       inventory:
