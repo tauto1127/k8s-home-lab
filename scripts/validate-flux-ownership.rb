@@ -532,6 +532,7 @@ def validate_activation_phase_contract!(activation, failures)
             ["flux-system", "grafana"],
             ["flux-system", "newspicks-to-reader"],
             ["flux-system", "nextcloud-config"],
+            ["flux-system", "nextcloud"],
             ["flux-system", "metallb"],
             ["flux-system", "nfs-subdir-external-provisioner"],
             ["flux-system", "hindsight"],
@@ -550,6 +551,7 @@ def validate_activation_phase_contract!(activation, failures)
             ["n8n", "n8n"],
             ["jellyfin", "jellyfin"],
             ["nfs-provisioner", "nfs-subdir-external-provisioner"],
+            ["nextcloud", "nextcloud"],
             ["hindsight", "hindsight"],
             ["kong", "kong"],
             ["cert-manager", "cert-manager"],
@@ -1196,6 +1198,8 @@ if bootstrap
   bootstrap_root_owner = namespaced_identity("Kustomization", root_policy["namespace"], root_policy["name"])
 end
 activation = policy[FLUX_ACTIVATION_POLICY_KEY]
+nextcloud_active = false
+nextcloud_owner = namespaced_identity("Kustomization", "flux-system", "nextcloud")
 approved_active_kustomizations = Set.new
 approved_active_helm_releases = Set.new
 active_kustomization_policies = {}
@@ -1226,14 +1230,18 @@ if activation
   approved_active_kustomizations = active_kustomization_policies.keys.to_set
   approved_active_helm_releases = active_helm_release_policies.keys.to_set
   raise "#{FLUX_ACTIVATION_POLICY_KEY} must approve at least one active Kustomization" if approved_active_kustomizations.empty?
-  blocked_policy_failures = []
-  if active_kustomization_policies.values.any? { |entry| entry["name"] == "nextcloud" }
-    blocked_policy_failures << "Nextcloud Flux Kustomization must remain suspended"
+  app = active_kustomization_policies.values.find { |entry| entry["name"] == "nextcloud" && entry["namespace"] == "flux-system" }
+  release = active_helm_release_policies.values.find { |entry| entry["name"] == "nextcloud" && entry["namespace"] == "nextcloud" }
+  if app || release
+    config = active_kustomization_policies.values.find { |entry| entry["name"] == "nextcloud-config" && entry["namespace"] == "flux-system" }
+    unless app && app["path"] == "./clusters/home/packages/nextcloud" && release &&
+           release.dig("safety", "activationStage") == "app-active" &&
+           config && config["path"] == "./clusters/home/packages/nextcloud-config" &&
+           Array(config["inventory"]).map { |item| inventory_policy_identity(item, "Nextcloud config") } == ["external-secrets.io/v1/ExternalSecret/nextcloud/nextcloud-db-secret"]
+      raise "Nextcloud Flux Kustomization must remain suspended and Nextcloud HelmRelease must remain suspended without a separate approved config package"
+    end
+    nextcloud_active = true
   end
-  if active_helm_release_policies.values.any? { |entry| entry["name"] == "nextcloud" }
-    blocked_policy_failures << "Nextcloud HelmRelease must remain suspended"
-  end
-  raise blocked_policy_failures.join("\n") if blocked_policy_failures.any?
   if bootstrap_root_id && approved_active_kustomizations.include?(bootstrap_root_id)
     failures << "bootstrap root must not be listed in #{FLUX_ACTIVATION_POLICY_KEY}.activeKustomizations"
   end
@@ -1242,7 +1250,8 @@ if activation
     path = entry["path"].to_s
     raise "active Kustomization #{identity}: path is required" if path.empty?
     failures << "active Kustomization #{identity}: path must be repository-relative and begin with ./" unless path.start_with?("./")
-    if BLOCKED_ACTIVATION_PATHS.include?(path)
+    approved_nextcloud = nextcloud_active && entry.equal?(app)
+    if BLOCKED_ACTIVATION_PATHS.include?(path) && !approved_nextcloud
       failures << "active Kustomization #{identity}: Nextcloud package path must remain blocked"
     end
     inventory = entry["inventory"]
@@ -1252,7 +1261,7 @@ if activation
       resource_id = inventory_policy_identity(resource, "active Kustomization #{identity} inventory entry")
       failures << "active Kustomization #{identity}: duplicate inventory entry #{resource_id}" unless inventory_ids.add?(resource_id)
     end
-    if (inventory_ids & BLOCKED_ACTIVATION_OBJECTS).any?
+    if (inventory_ids & BLOCKED_ACTIVATION_OBJECTS).any? && !approved_nextcloud
       failures << "active Kustomization #{identity}: Nextcloud inventory must remain blocked"
     end
     entry["__inventory_ids"] = inventory_ids
@@ -1344,12 +1353,17 @@ flux_entries.each do |source_path, resource|
   end
   owner = namespaced_identity("Kustomization", namespace, name)
   actual_active_kustomization_owners << owner if !is_bootstrap_root && spec["suspend"] == false
-  if name == "nextcloud" && spec["suspend"] != true
+  approved_nextcloud = nextcloud_active && owner == nextcloud_owner
+  if approved_nextcloud
+    unless spec["dependsOn"] == [{"name" => "nextcloud-config"}] && spec["wait"] == true && spec["force"] == false
+      failures << "Nextcloud must wait for nextcloud-config with force disabled"
+    end
+  elsif name == "nextcloud" && spec["suspend"] != true
     failures << "Nextcloud Flux Kustomization must remain suspended"
   end
   path_value = spec["path"]
   raise "Flux Kustomization #{name}: spec.path is required" unless path_value.is_a?(String) && !path_value.empty?
-  if !is_bootstrap_root && BLOCKED_ACTIVATION_PATHS.include?(path_value) && spec["suspend"] != true
+  if !is_bootstrap_root && !approved_nextcloud && BLOCKED_ACTIVATION_PATHS.include?(path_value) && spec["suspend"] != true
     failures << "Nextcloud package path must remain suspended: #{path_value}"
   end
   if is_bootstrap_root && path_value != bootstrap.dig("root", "path")
@@ -1543,7 +1557,8 @@ actual_active_kustomization_owners.each do |owner|
 
     object_id = required_identity(document, path.to_s)
     config_active_exception = config_active_release.call(object_id)
-    if (BLOCKED_ACTIVATION_OBJECTS.include?(object_id) || document.dig("metadata", "annotations", ACTIVATION_BLOCKED) == ACTIVATION_BLOCKED_VALUE) && !config_active_exception
+    blocked = BLOCKED_ACTIVATION_OBJECTS.include?(object_id) && !(nextcloud_active && owner == nextcloud_owner)
+    if (blocked || document.dig("metadata", "annotations", ACTIVATION_BLOCKED) == ACTIVATION_BLOCKED_VALUE) && !config_active_exception
       failures << "active Flux Kustomization #{owner} renders a blocked Nextcloud object: #{object_id}"
     end
   end
@@ -1687,7 +1702,7 @@ package_objects.each do |_owner, entries|
     else
       failures << "HelmRelease #{id}: suspend must be true" unless doc.dig("spec", "suspend") == true
     end
-    if doc.dig("metadata", "name") == "nextcloud" && doc.dig("spec", "suspend") != true
+    if !nextcloud_active && doc.dig("metadata", "name") == "nextcloud" && doc.dig("spec", "suspend") != true
       failures << "Nextcloud HelmRelease must remain suspended"
     end
     chart_ref = doc.dig("spec", "chart", "spec", "sourceRef")
@@ -1780,12 +1795,16 @@ end
 flux_entries.each do |path, doc|
   next unless doc.dig("metadata", "name") == "nextcloud"
   annotation = doc.dig("metadata", "annotations", ACTIVATION_BLOCKED)
-  failures << "Nextcloud #{required_identity(doc, path.to_s)}: activation-blocked annotation must be true" unless annotation == "true"
+  unless nextcloud_active ? annotation.nil? : annotation == "true"
+    failures << "Nextcloud #{required_identity(doc, path.to_s)}: activation-blocked annotation must be #{nextcloud_active ? 'absent' : 'true'}"
+  end
 end
 package_objects.values.flat_map { |entries| entries }.each do |path, doc|
   next unless doc.is_a?(Hash) && ["HelmRelease", "Kustomization"].include?(doc["kind"]) && doc.dig("metadata", "name") == "nextcloud"
   annotation = doc.dig("metadata", "annotations", ACTIVATION_BLOCKED)
-  failures << "Nextcloud #{required_identity(doc, path.to_s)}: activation-blocked annotation must be true" unless annotation == "true"
+  unless nextcloud_active ? annotation.nil? : annotation == "true"
+    failures << "Nextcloud #{required_identity(doc, path.to_s)}: activation-blocked annotation must be #{nextcloud_active ? 'absent' : 'true'}"
+  end
 end
 outer_nextcloud = flux_entries.any? { |_path, doc| doc.dig("metadata", "name") == "nextcloud" }
 inner_nextcloud = package_objects.values.flat_map { |entries| entries }.any? do |_path, doc|

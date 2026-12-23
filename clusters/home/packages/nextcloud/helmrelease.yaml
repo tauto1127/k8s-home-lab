@@ -3,13 +3,31 @@ kind: HelmRelease
 metadata:
   name: nextcloud
   namespace: nextcloud
-  annotations:
-    flux.takutk.com/activation-blocked: "true"
 spec:
   interval: 30m
   timeout: 10m
-  suspend: true
+  suspend: false
+  driftDetection:
+    mode: warn
   releaseName: nextcloud
+  targetNamespace: nextcloud
+  storageNamespace: nextcloud
+  # Helm 4 serializes the empty hooks map differently. Fail closed if hooks change.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              group: apps
+              version: v1
+              kind: Deployment
+              name: nextcloud
+            patch: |-
+              - op: test
+                path: /spec/template/metadata/annotations/hooks-hash
+                value: 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
+              - op: replace
+                path: /spec/template/metadata/annotations/hooks-hash
+                value: 9525c2748a6c7cd0e28ec740623d0b3fa5a75c83b51ccfd136bc89c76737b204
   chart:
     spec:
       chart: nextcloud
@@ -21,11 +39,14 @@ spec:
       interval: 30m
   install:
     createNamespace: false
+    disableHooks: true
     crds: Skip
     disableTakeOwnership: true
     remediation:
       retries: 0
   upgrade:
+    serverSideApply: disabled
+    disableHooks: true
     crds: Skip
     disableTakeOwnership: true
     remediation:

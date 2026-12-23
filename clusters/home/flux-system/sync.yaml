@@ -60,8 +60,6 @@ kind: Kustomization
 metadata:
   name: nextcloud
   namespace: flux-system
-  annotations:
-    flux.takutk.com/activation-blocked: "true"
 spec:
   interval: 30m
   retryInterval: 2m
@@ -69,7 +67,7 @@ spec:
   path: ./clusters/home/packages/nextcloud
   prune: false
   force: false
-  suspend: true
+  suspend: false
   wait: true
   dependsOn:
     - name: nextcloud-config

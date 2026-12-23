@@ -68,7 +68,7 @@ grafanaActivation:
 
 fluxActivation:
   phase: eso-config
-  reason: Keep the adopted ESO controller and the 1Password ClusterSecretStore active. The GCP Secret Manager store, Bitwarden SDK server and Secrets Store CSI driver are retired; keep Nextcloud suspended.
+  reason: Keep the adopted ESO controller and the 1Password ClusterSecretStore active. Nextcloud depends on its separate ESO configuration package.
   activeKustomizations:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
@@ -160,6 +160,24 @@ fluxActivation:
           kind: ExternalSecret
           namespace: nextcloud
           name: nextcloud-db-secret
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: nextcloud
+      path: ./clusters/home/packages/nextcloud
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: nextcloud
+        - apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: nextcloud
+        - apiVersion: helm.toolkit.fluxcd.io/v2
+          kind: HelmRelease
+          namespace: nextcloud
+          name: nextcloud
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
@@ -661,6 +679,30 @@ fluxActivation:
           namespace: grafana
           name: grafana-k8s-monitoring
   activeHelmReleases:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      namespace: nextcloud
+      name: nextcloud
+      owner:
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        namespace: flux-system
+        name: nextcloud
+      chart:
+        name: nextcloud
+        version: 9.1.3
+        repository:
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: nextcloud
+          url: https://nextcloud.github.io/helm/
+        artifact:
+          url: https://github.com/nextcloud/helm/releases/download/nextcloud-9.1.3/nextcloud-9.1.3.tgz
+          sha256: aafed4515c13130cd4729f036df4c167af526e8f15271c260be5483ff2227fae
+      safety:
+        disableHooks: true
+        activationStage: app-active
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       namespace: nfs-provisioner
