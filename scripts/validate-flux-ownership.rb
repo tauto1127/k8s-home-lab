@@ -22,8 +22,7 @@ ACTIVATION_BLOCKED_VALUE = "true"
 BLOCKED_ACTIVATION_PATHS = Set.new(["./clusters/home/packages/nextcloud"]).freeze
 BLOCKED_ACTIVATION_OBJECTS = Set.new([
   "v1/Namespace//nextcloud",
-  "helm.toolkit.fluxcd.io/v2/HelmRelease/nextcloud/nextcloud",
-  "external-secrets.io/v1/ExternalSecret/nextcloud/nextcloud-db-secret"
+  "helm.toolkit.fluxcd.io/v2/HelmRelease/nextcloud/nextcloud"
 ]).freeze
 MEMOS_PACKAGE_PATH = "./clusters/home/packages/memos"
 N8N_PACKAGE_PATH = "./clusters/home/packages/n8n"
@@ -532,6 +531,7 @@ def validate_activation_phase_contract!(activation, failures)
             ["flux-system", "jellyfin"],
             ["flux-system", "grafana"],
             ["flux-system", "newspicks-to-reader"],
+            ["flux-system", "nextcloud-config"],
             ["flux-system", "metallb"],
             ["flux-system", "nfs-subdir-external-provisioner"],
             ["flux-system", "hindsight"],

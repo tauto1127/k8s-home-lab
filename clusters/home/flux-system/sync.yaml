@@ -37,6 +37,27 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: nextcloud-config
+  namespace: flux-system
+spec:
+  interval: 30m
+  retryInterval: 2m
+  timeout: 10m
+  path: ./clusters/home/packages/nextcloud-config
+  prune: false
+  force: false
+  suspend: false
+  wait: true
+  dependsOn:
+    - name: eso-controller
+    - name: eso-config
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: nextcloud
   namespace: flux-system
   annotations:
@@ -47,11 +68,11 @@ spec:
   timeout: 10m
   path: ./clusters/home/packages/nextcloud
   prune: false
+  force: false
   suspend: true
   wait: true
   dependsOn:
-    - name: eso-controller
-    - name: eso-config
+    - name: nextcloud-config
   sourceRef:
     kind: GitRepository
     name: flux-system

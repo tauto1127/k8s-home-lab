@@ -153,6 +153,16 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
+      name: nextcloud-config
+      path: ./clusters/home/packages/nextcloud-config
+      inventory:
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: nextcloud
+          name: nextcloud-db-secret
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
       name: metallb
       path: ./clusters/home/packages/metallb
       inventory:
