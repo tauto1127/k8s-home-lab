@@ -39,7 +39,7 @@ spec:
     namespace: n8n
     image:
       repository: n8nio/n8n
-      tag: "1.85.1@sha256:73c40a7fc6106e22d80ba48f753d991a7a9752b15a1b215a8a301b131badebf3"
+      tag: "1.123.112@sha256:1808e70fe00b929697aeb63b07e4eb7c848444dede064333797092695ddb51a2"
     main:
       service:
         type: LoadBalancer
