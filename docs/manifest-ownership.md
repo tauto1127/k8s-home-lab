@@ -32,7 +32,8 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/dashboard/crb-user-root.yaml` | migration-pending | `cluster-admin`を付与する。reconciliationの前にleast privilegeへ置き換える。 |
 | `apps/dashboard/helmfile.yaml` | migration-pending | アーカイブ済みのDashboardを、retired repositoryの7.13.0に固定している。HelmReleaseへ変換する前に、Headlampを評価する。 |
 | `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 |
-| `apps/audiobookshelf/` | flux-candidate | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
+| `apps/audiobookshelf/` | flux-managed | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
+| `apps/mau-relay/`, `apps/taskschuter-mcp/` | flux-managed | Namespace・Deployment・Service が対象。非公開の ConfigMap と Secret は管理外。 |
 | `apps/jellyfin/jellyfin-pvc.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/jellyfin/pvc.yaml`。media claim と static PV。 |
 | `apps/jellyfin/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/jellyfin/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Jellyfin app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart `jellyfin` 3.2.0。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
@@ -86,9 +87,13 @@ bindingは意図的にpackageから除外している。
 - `activation-blocked` annotationはCI markerでありFlux nativeの強制機構ではない。Nextcloudの外側Kustomizationだけを手動resumeするとExternalSecretが先に適用され得るため、CLI resume/手動unsuspendは禁止する。将来activationにはSecret適用phaseの分離またはadmission policyを必須とする。
 - activationはCLI resumeではなく、外側Kustomizationと内側HelmReleaseを同一Git commitでfalseにする別PRで行う。activation PRマージ前のliveは既存Helm ownerのままで、成功後のdesired/runtime境界だけがFlux HelmReleaseになる。root reconciliationはGitのsuspend:trueを戻り先とする。特に、親Kustomizationが子Kustomizationを取り込む構造を自動検出で二重登録しない。controllers、CRDs、PVC/PV、Secret生成物、依存するカスタムリソースは境界と`dependsOn`を分け、初回は`prune: false`とする。
 
-## Flux 管理外のアプリを復元する前提
+## Helm の差分検出
 
-以下は公開可能な定義のみであり、単独では適用しない。Secret 本体や private overlay は公開リポジトリに含めない。
+稼働中の HelmRelease は `driftDetection.mode: warn`。Helm の保存済みマニフェストと実環境の差分はイベントで報告し、差分検出による自動修復は行わない。`kubectl describe helmrelease -n <namespace> <name>` で確認する。
+
+## アプリ復元時に別途必要な設定
+
+Secret 本体や private overlay は公開リポジトリに含めない。mau-relay と taskschuter-mcp は復元時に namespace と下記の依存リソースを先に用意する。
 
 | パス | 前提 |
 | --- | --- |

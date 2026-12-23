@@ -153,6 +153,76 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
+      name: audiobookshelf
+      path: ./clusters/home/packages/audiobookshelf
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: audiobookshelf
+        - apiVersion: v1
+          kind: PersistentVolume
+          namespace: ""
+          name: audiobookshelf-config-worker-pv
+        - apiVersion: v1
+          kind: PersistentVolume
+          namespace: ""
+          name: audiobookshelf-library-pv
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: audiobookshelf
+          name: audiobookshelf-config
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: audiobookshelf
+          name: audiobookshelf-library
+        - apiVersion: v1
+          kind: Service
+          namespace: audiobookshelf
+          name: audiobookshelf
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: audiobookshelf
+          name: audiobookshelf
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: mau-relay
+      path: ./clusters/home/packages/mau-relay
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: mau-relay
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: mau-relay
+          name: mau-relay
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: taskschuter-mcp
+      path: ./clusters/home/packages/taskschuter-mcp
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: taskschuter-mcp
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: taskschuter-mcp
+          name: taskschuter-mcp
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: taskschuter-mcp
+          name: taskschuter-mcp-cloudflared
+        - apiVersion: v1
+          kind: Service
+          namespace: taskschuter-mcp
+          name: taskschuter-mcp
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
       name: immich
       path: ./clusters/home/packages/immich
       inventory:
