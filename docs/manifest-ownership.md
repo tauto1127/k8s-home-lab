@@ -43,7 +43,8 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/n8n/test-pvc.yaml`, `kustomization.yaml` | flux-candidate | ファイル名に反して、Helm releaseが参照するliveのn8n PVC 3個を定義している。正本は `clusters/home/packages/n8n/pvc.yaml`。 |
 | `apps/n8n/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/n8n/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | n8n app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart は OCI `8gears` `n8n` 1.0.7。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
-| `apps/nextcloud/helmfile.yaml` | migration-pending | chart 9.1.3、liveのNextcloud image digest、liveのExternalSecret target/store/remote keyを安全なフィールドだけで一致確認した。PR #36の全valuesは未証明のため、Flux HelmReleaseは停止状態で残す。 |
+| `clusters/home/packages/nextcloud-config/` | flux-managed | ESO に依存し、既存の `nextcloud-db-secret` ExternalSecret のみを管理する。生成される Secret は ESO が管理する。 |
+| `clusters/home/packages/nextcloud/` | migration-pending | 設定パッケージの Ready を依存条件とし、アプリの有効化は別に行う。 |
 | `clusters/home/packages/hindsight/`, `apps/hindsight/values.yaml`, `apps/hindsight/runtime/` | flux-managed | HelmRelease は既存 values から生成する ConfigMap を参照。ESO と OAuth PVC は Kustomization、モデルキャッシュ PVC は Helm が管理する。アクセスゲートウェイは別管理。 |
 | `apps/wordpress/external-secret.yaml`, `wordpress-deployment.yaml`, `wordpress-pvc.yaml`, `kustomization.yaml` | flux-candidate | WordPress workloadの入力。現時点ではpackageからMySQLを意図的に除外している。 |
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
@@ -85,7 +86,7 @@ bindingは意図的にpackageから除外している。
 - Secrets Store CSI Driverは2026-12に使用Podがないことを確認して廃止した。
 - Nextcloudは`migration-pending`。停止中のHelmReleaseは既存release revision 47（chart `9.1.3`、`35.0.2-apache`）の設定を基準とする。旧Helmfileは設定の一部しか含まないため、upgradeに使わない。実際の認証情報は1Passwordから同期する`nextcloud-db-secret`を参照する。chartが別途生成する`nextcloud-db`はDBパスワードが空で、Deploymentから参照しない。
 - 有効化前に既存releaseと再度render比較し、外部MySQLとNFSのユーザーデータ・追加アプリの復元手段、管理外のConfigMap `nextcloud-apache-tuning`、外部Redis、Secret参照を確認する。データと追加アプリはPVCではなくNFSを直接マウントする。webrootは`emptyDir`のため、更新時は初期化コンテナのイメージと`custom.config.php`内のDBスキーマバージョンにも注意する。
-- `activation-blocked` annotationはCI markerでありFlux nativeの強制機構ではない。Nextcloudの外側Kustomizationだけを手動resumeするとExternalSecretが先に適用され得るため、CLI resume/手動unsuspendは禁止する。将来activationにはSecret適用phaseの分離またはadmission policyを必須とする。
+- `activation-blocked` は CI 用のマーカー。CLI で手動 resume せず、`nextcloud-config` の Ready と Secret の同期を確認してから Git でアプリを有効化する。
 - activationはCLI resumeではなく、外側Kustomizationと内側HelmReleaseを同一Git commitでfalseにする別PRで行う。activation PRマージ前のliveは既存Helm ownerのままで、成功後のdesired/runtime境界だけがFlux HelmReleaseになる。root reconciliationはGitのsuspend:trueを戻り先とする。特に、親Kustomizationが子Kustomizationを取り込む構造を自動検出で二重登録しない。controllers、CRDs、PVC/PV、Secret生成物、依存するカスタムリソースは境界と`dependsOn`を分け、初回は`prune: false`とする。
 
 ## Helm の差分検出
