@@ -1,0 +1,43 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: hindsight
+  namespace: hindsight
+spec:
+  interval: 30m
+  timeout: 10m
+  suspend: false
+  driftDetection:
+    mode: warn
+  releaseName: hindsight
+  targetNamespace: hindsight
+  storageNamespace: hindsight
+  chart:
+    spec:
+      chart: hindsight
+      version: 1.3.1
+      sourceRef:
+        kind: HelmRepository
+        name: hindsight
+        namespace: flux-system
+      interval: 30m
+  install:
+    createNamespace: false
+    crds: Skip
+    disableTakeOwnership: true
+    disableHooks: true
+    remediation:
+      retries: 0
+  upgrade:
+    crds: Skip
+    disableTakeOwnership: true
+    disableHooks: true
+    remediation:
+      retries: 0
+      remediateLastFailure: false
+  uninstall:
+    keepHistory: true
+  valuesFrom:
+    - kind: ConfigMap
+      name: hindsight-chart-values
+      valuesKey: values.yaml

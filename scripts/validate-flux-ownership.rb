@@ -532,6 +532,10 @@ def validate_activation_phase_contract!(activation, failures)
             ["flux-system", "jellyfin"],
             ["flux-system", "grafana"],
             ["flux-system", "newspicks-to-reader"],
+            ["flux-system", "hindsight"],
+            ["flux-system", "kong"],
+            ["flux-system", "cert-manager"],
+            ["flux-system", "metrics-server"],
             ["flux-system", "audiobookshelf"],
             ["flux-system", "mau-relay"],
             ["flux-system", "taskschuter-mcp"],
@@ -543,6 +547,9 @@ def validate_activation_phase_contract!(activation, failures)
             ["memos", "memos"],
             ["n8n", "n8n"],
             ["jellyfin", "jellyfin"],
+            ["hindsight", "hindsight"],
+            ["kong", "kong"],
+            ["cert-manager", "cert-manager"],
             ["grafana", "grafana-k8s-monitoring"],
             ["newspicks-to-reader", "newspicks-to-reader"]
           ].include?(pair)
@@ -733,7 +740,7 @@ def validate_activation_chart_policy!(policy, identity, failures, artifact_cache
   chart_name = chart["name"].to_s
   chart_version = chart["version"].to_s
   raise "active HelmRelease #{identity}: chart.name is required" if chart_name.empty?
-  unless chart_version.match?(/\A\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\z/)
+  unless chart_version.match?(/\Av?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\z/)
     failures << "active HelmRelease #{identity}: chart.version must be an exact semantic version"
   end
 
@@ -874,9 +881,12 @@ def validate_activation_chart_policy!(policy, identity, failures, artifact_cache
 
   safety = policy.fetch("safety", {})
   raise "active HelmRelease #{identity}: safety policy must be a mapping" unless safety.is_a?(Hash)
-  unknown_safety_keys = safety.keys - %w[installCRDs bitwardenSdkServerEnabled linuxCRDsEnabled disableHooks activationStage]
+  unknown_safety_keys = safety.keys - %w[installCRDs crdsEnabled bitwardenSdkServerEnabled linuxCRDsEnabled disableHooks activationStage]
   unless unknown_safety_keys.empty?
     failures << "active HelmRelease #{identity}: unsupported safety keys: #{unknown_safety_keys.join(', ')}"
+  end
+  if safety.key?("crdsEnabled") && ![true, false].include?(safety["crdsEnabled"])
+    failures << "active HelmRelease #{identity}: safety.crdsEnabled must be a boolean"
   end
   if safety.key?("installCRDs") && ![true, false].include?(safety["installCRDs"])
     failures << "active HelmRelease #{identity}: safety.installCRDs must be a boolean"
@@ -906,6 +916,7 @@ def validate_activation_chart_policy!(policy, identity, failures, artifact_cache
     "ownerIdentity" => namespaced_identity("Kustomization", owner_policy["namespace"], owner_policy["name"]),
     "artifact" => artifact_contract,
     "installCRDs" => safety["installCRDs"],
+    "crdsEnabled" => safety["crdsEnabled"],
     "bitwardenSdkServerEnabled" => safety["bitwardenSdkServerEnabled"],
     "disableHooks" => safety["disableHooks"],
     "linuxCRDsEnabled" => safety["linuxCRDsEnabled"],
@@ -954,6 +965,12 @@ def validate_active_helm_release_safety(document, identity, contract, failures, 
     end
     unless action_spec["disableTakeOwnership"] == true
       failures << "active HelmRelease #{identity}: #{action}.disableTakeOwnership must be true"
+    end
+  end
+  unless contract["crdsEnabled"].nil?
+    expected = contract["crdsEnabled"]
+    unless spec.dig("values", "crds", "enabled") == expected
+      failures << "active HelmRelease #{identity}: spec.values.crds.enabled must be #{expected.inspect}"
     end
   end
   unless contract["installCRDs"].nil?
