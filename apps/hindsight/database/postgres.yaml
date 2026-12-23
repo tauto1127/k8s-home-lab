@@ -1,0 +1,30 @@
+# Dedicated role and database on the shared CloudNativePG cluster.
+# Reclaim policies keep the data if these resources are removed.
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: hindsight-app
+  namespace: pg
+spec:
+  cluster:
+    name: my-pgsql-cluster
+  name: hindsight_app
+  login: true
+  passwordSecret:
+    name: hindsight-role-auth
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: hindsight
+  namespace: pg
+spec:
+  cluster:
+    name: my-pgsql-cluster
+  name: hindsight
+  owner: hindsight_app
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: vector
+      ensure: present
