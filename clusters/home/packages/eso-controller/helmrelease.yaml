@@ -7,6 +7,8 @@ spec:
   interval: 30m
   timeout: 5m
   suspend: false
+  driftDetection:
+    mode: warn
   releaseName: external-secrets
   targetNamespace: external-secrets
   storageNamespace: external-secrets

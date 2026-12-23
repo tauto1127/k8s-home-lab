@@ -7,6 +7,8 @@ spec:
   interval: 30m
   timeout: 10m
   suspend: false
+  driftDetection:
+    mode: warn
   releaseName: grafana-k8s-monitoring
   targetNamespace: grafana
   storageNamespace: grafana
