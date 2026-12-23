@@ -86,12 +86,17 @@ bindingは意図的にpackageから除外している。
 - `activation-blocked` annotationはCI markerでありFlux nativeの強制機構ではない。Nextcloudの外側Kustomizationだけを手動resumeするとExternalSecretが先に適用され得るため、CLI resume/手動unsuspendは禁止する。将来activationにはSecret適用phaseの分離またはadmission policyを必須とする。
 - activationはCLI resumeではなく、外側Kustomizationと内側HelmReleaseを同一Git commitでfalseにする別PRで行う。activation PRマージ前のliveは既存Helm ownerのままで、成功後のdesired/runtime境界だけがFlux HelmReleaseになる。root reconciliationはGitのsuspend:trueを戻り先とする。特に、親Kustomizationが子Kustomizationを取り込む構造を自動検出で二重登録しない。controllers、CRDs、PVC/PV、Secret生成物、依存するカスタムリソースは境界と`dependsOn`を分け、初回は`prune: false`とする。
 
-## liveにのみ存在するdesired workload
+## Flux 管理外のアプリを復元する前提
 
-2026-09-05のlive inventoryには、このrepositoryに定義がないresourceも含まれている。
-対象はAudiobookshelf、Cronus、Glance、Honcho、Kubero、Percona MongoDBのworkloadである。
-まず所有するrepositoryを特定する。存在しない場合も、Secret value、status、generated
-field、controller-owned childを除き、desired configurationだけを再構成する。
+以下は公開可能な定義のみであり、単独では適用しない。Secret 本体や private overlay は公開リポジトリに含めない。
+
+| パス | 前提 |
+| --- | --- |
+| `apps/mau-relay/` | `mau-relay-config` ConfigMap と `mau-relay-token`、`mau-relay-tunnel` Secret を先に用意する。 |
+| `apps/taskschuter-mcp/` | `taskschuter-mcp-config` ConfigMap と `taskschuter-mcp-ghcr`、`taskschuter-mcp-runtime`、`taskschuter-mcp-tunnel` Secret が必要。 |
+| `apps/hindsight/runtime/` | `hindsight` namespace、ESO と `onepassword`、`nfs-client` が必要。既存の OAuth PVC とその内容を保持する。 |
+| `apps/hindsight/access-gateway/` | コードの ConfigMap を別途復元する。稼働中は Cloudflare 設定を直接指定しているが、公開定義では `hindsight-access-gateway` Secret の `CF_ACCESS_AUD`、`CF_ACCESS_ISS`、`CF_ACCESS_JWKS_URL` を参照する。適用前に作成すること。 |
+| `middlewares/kubero-operator/`, `apps/kubero/` | Operator と CRD を先に用意する。`kubero-secrets`、非公開の `sessionKey` と `webhook_url`、既存の `kubero-data` PVC を保持する。Operator が生成する Helm release は別途適用しない。 |
 
 ## generated resource
 
