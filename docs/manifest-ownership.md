@@ -53,9 +53,9 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `middlewares/grafana/grafana-external-secrets.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/grafana/external-secret.yaml`。secret materialは外部に保持する。 |
 | `middlewares/grafana/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。OTLP 名は live `gc-otlp-endpoint`。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/grafana/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Grafana k8s-monitoring app-active。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。親 chart `k8s-monitoring` 3.5.3 のみ。既存 Helm release を `disableTakeOwnership: true` で adopt する。alloy 4本は Alloy CR の子で、alloy-operator が管理する。helmfile は Ready 後の別PRで archive する。 |
-| `middlewares/metallb-native/*.yaml` | flux-candidate | vendored controller bundleとaddress configuration。 |
+| `middlewares/metallb-native/*.yaml`, `clusters/home/packages/metallb/` | flux-managed | controller、speaker、IP プールと L2 広告を管理。Webhook Secret と変換用 CA は MetalLB が更新するため除外。既存の再起動日時は次回計画更新まで維持する。 |
 | `middlewares/metrics-server/*.yaml`, `clusters/home/packages/metrics-server/` | flux-managed | 既存の Deployment、Service、ServiceAccount、RBAC、APIService のみを管理する。`kube-system` Namespace は対象外。 |
-| `middlewares/nfs-subdir-external-provisioner/helmfile.yaml` | migration-pending | storage controllerの移行にはPVC/PVの安全性レビューが必要。 |
+| `clusters/home/packages/nfs-subdir-external-provisioner/` | flux-managed | `nfs-client` は既存のパス規則と `archiveOnDelete: true` を維持。PV・PVC はパッケージ対象外。旧 `middlewares/nfs-subdir-external-provisioner/helmfile.yaml` を手動適用しない。 |
 | `middlewares/pg-operator/**` | flux-candidate | operatorとBarman pluginの入力。生成されるresourceはGitの直接の入力ではない。 |
 | `middlewares/pg/*.yaml` | flux-candidate | CloudNativePG custom resourceとExternalSecrets。以前inlineで定義していたapp-user Secretは、liveと一致するExternalSecret spec（2026-09-05時点で`Ready=True`、`SecretSynced`）に置き換えた。 |
 | `middlewares/redis/helmfile.yaml` | migration-pending | render結果と比較してから変換する。以前あった空のYAML placeholderは削除済み。 |

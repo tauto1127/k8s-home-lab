@@ -153,6 +153,130 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
+      name: metallb
+      path: ./clusters/home/packages/metallb
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: metallb-system
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: bfdprofiles.metallb.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: bgpadvertisements.metallb.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: bgppeers.metallb.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: communities.metallb.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: ipaddresspools.metallb.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: l2advertisements.metallb.io
+        - apiVersion: apiextensions.k8s.io/v1
+          kind: CustomResourceDefinition
+          namespace: ""
+          name: servicel2statuses.metallb.io
+        - apiVersion: v1
+          kind: ServiceAccount
+          namespace: metallb-system
+          name: controller
+        - apiVersion: v1
+          kind: ServiceAccount
+          namespace: metallb-system
+          name: speaker
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          namespace: metallb-system
+          name: controller
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          namespace: metallb-system
+          name: pod-lister
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          namespace: ""
+          name: metallb-system:controller
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          namespace: ""
+          name: metallb-system:speaker
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          namespace: metallb-system
+          name: controller
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          namespace: metallb-system
+          name: pod-lister
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          namespace: ""
+          name: metallb-system:controller
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          namespace: ""
+          name: metallb-system:speaker
+        - apiVersion: v1
+          kind: ConfigMap
+          namespace: metallb-system
+          name: metallb-excludel2
+        - apiVersion: v1
+          kind: Service
+          namespace: metallb-system
+          name: metallb-webhook-service
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: metallb-system
+          name: controller
+        - apiVersion: apps/v1
+          kind: DaemonSet
+          namespace: metallb-system
+          name: speaker
+        - apiVersion: metallb.io/v1beta1
+          kind: IPAddressPool
+          namespace: metallb-system
+          name: first-pool
+        - apiVersion: metallb.io/v1beta1
+          kind: L2Advertisement
+          namespace: metallb-system
+          name: l2-advertisement
+        - apiVersion: admissionregistration.k8s.io/v1
+          kind: ValidatingWebhookConfiguration
+          namespace: ""
+          name: metallb-webhook-configuration
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: nfs-subdir-external-provisioner
+      path: ./clusters/home/packages/nfs-subdir-external-provisioner
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: nfs-provisioner
+        - apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: nfs-subdir-external-provisioner
+        - apiVersion: helm.toolkit.fluxcd.io/v2
+          kind: HelmRelease
+          namespace: nfs-provisioner
+          name: nfs-subdir-external-provisioner
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
       name: hindsight
       path: ./clusters/home/packages/hindsight
       inventory:
@@ -527,6 +651,29 @@ fluxActivation:
           namespace: grafana
           name: grafana-k8s-monitoring
   activeHelmReleases:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      namespace: nfs-provisioner
+      name: nfs-subdir-external-provisioner
+      owner:
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        namespace: flux-system
+        name: nfs-subdir-external-provisioner
+      chart:
+        name: nfs-subdir-external-provisioner
+        version: 4.0.18
+        repository:
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: nfs-subdir-external-provisioner
+          url: https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner/
+        artifact:
+          url: https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/releases/download/nfs-subdir-external-provisioner-4.0.18/nfs-subdir-external-provisioner-4.0.18.tgz
+          sha256: a842163c1f5eedc4893e1f685e4249b0ddd62533c3c941228ee6a096ac308f6f
+      safety:
+        disableHooks: true
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       namespace: hindsight
