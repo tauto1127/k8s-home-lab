@@ -1020,6 +1020,12 @@ allowedMissingSchemas:
     kind: Cluster
     reason: This preparation CI intentionally has no offline schema for the CRD; no operator/server gate is run here.
   - apiVersion: postgresql.cnpg.io/v1
+    kind: Database
+    reason: This preparation CI intentionally has no offline schema for the CRD; no operator/server gate is run here.
+  - apiVersion: postgresql.cnpg.io/v1
+    kind: DatabaseRole
+    reason: This preparation CI intentionally has no offline schema for the CRD; no operator/server gate is run here.
+  - apiVersion: postgresql.cnpg.io/v1
     kind: ScheduledBackup
     reason: This preparation CI intentionally has no offline schema for the CRD; no operator/server gate is run here.
 
