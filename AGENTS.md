@@ -26,7 +26,9 @@
      `.github/manifest-policy.yaml` の契約を**両方**更新する。chart artifactのsha256とCRDの
      fingerprintは推測せず、実際のartifactから計算する。
 4. PRを作る。タイトルはConventional Commits（英語）で、squash mergeする。CIの `validate-manifests` が通ることを確認する。
-5. **マージはユーザーの明示的な承認を得てから行う。**
+5. **マージはユーザーの明示的な承認を得てから行う。** 例外は、`renovate.json` で `automerge` を有効にした更新
+   （rsshubとnewspicks-to-readerのイメージのpatch/digest）をRenovate自身がマージする場合だけ。
+   `main` は `validate-manifests` の成功が必須で、bypassできる権限はない。
 6. マージ後にreconcileを確認する（後述のコマンド）。
 
 ### やってはいけないこと
