@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: fulltext
-          image: ghcr.io/tauto1127/newspicks-to-reader:0.1.0@sha256:4755c32c83155f5a3ab0bd273fd87c8d71cee1d50a6f1335d186a765235ba5a8
+          image: ghcr.io/tauto1127/newspicks-to-reader:0.1.0@sha256:cadfc4c06e4dc91a84cc448c6e42ab1b76bead300587cb9f5cf1abe71cb0f89f
           imagePullPolicy: IfNotPresent
           command:
             - python
