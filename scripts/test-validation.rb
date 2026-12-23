@@ -1667,7 +1667,7 @@ def test_n8n_preparation_contract
     "name" => "n8n",
     "namespace" => "flux-system"
   }, "n8n chart sourceRef drifted")
-  assert(helm.dig("spec", "values", "image", "tag") == "1.85.1@sha256:73c40a7fc6106e22d80ba48f753d991a7a9752b15a1b215a8a301b131badebf3", "n8n image pin drifted")
+  assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+\.\d+@sha256:[0-9a-f]{64}\z/), "n8n image must be pinned by version and digest")
   assert(helm.dig("spec", "values", "main", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.207", "n8n MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "n8n adopt flag drifted")
   assert(helm.dig("spec", "values", "main", "persistence", "existingClaim") == "n8n-pvc", "n8n main PVC drifted")
@@ -1726,7 +1726,7 @@ def test_jellyfin_preparation_contract
     "name" => "jellyfin",
     "namespace" => "flux-system"
   }, "Jellyfin chart sourceRef drifted")
-  assert(helm.dig("spec", "values", "image", "tag") == "10.11.11@sha256:0b901391a662862eddb5dc55d244d7883cbb6236ef5b9a6ea82abc78a89819f0", "Jellyfin image pin drifted")
+  assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+\.\d+@sha256:[0-9a-f]{64}\z/), "Jellyfin image must be pinned by version and digest")
   assert(helm.dig("spec", "values", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.208", "Jellyfin MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "Jellyfin adopt flag drifted")
   assert(helm.dig("spec", "values", "persistence", "media", "existingClaim") == "jellyfin-claim", "Jellyfin media claim drifted")
@@ -1871,7 +1871,7 @@ def test_memos_preparation_contract
     "namespace" => "flux-system"
   }, "Memos chart sourceRef drifted")
   assert(helm.dig("spec", "chart", "spec", "reconcileStrategy") == "Revision", "Memos Git chart must reconcile by Git revision")
-  assert(helm.dig("spec", "values", "image", "tag") == "0.31.0", "Memos image tag drifted")
+  assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+\.\d+(?:@sha256:[0-9a-f]{64})?\z/), "Memos image must be pinned by version")
   assert(helm.dig("spec", "values", "service", "type") == "LoadBalancer", "Memos service type drifted")
   assert(helm.dig("spec", "values", "service", "annotations", "metallb.io/loadBalancerIPs") == "192.168.11.209", "Memos MetalLB IP drifted")
   assert(helm.dig("spec", "values", "persistence", "enabled") == true, "Memos persistence drifted")

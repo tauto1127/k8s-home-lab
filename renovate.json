@@ -1,9 +1,91 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:base"
+    "config:recommended"
   ],
+  "timezone": "Asia/Tokyo",
+  "prConcurrentLimit": 20,
+  "automergeStrategy": "squash",
+  "ignorePaths": [
+    "apps/jellyfin/helmfile.yaml",
+    "apps/memos/helmfile.yaml",
+    "apps/n8n/helmfile.yaml",
+    "apps/nextcloud/helmfile.yaml",
+    "middlewares/grafana/helmfile.yaml"
+  ],
+  "flux": {
+    "managerFilePatterns": ["/^clusters/home/.+\\.yaml$/"]
+  },
   "kubernetes": {
-    "fileMatch": ["\\.yaml$"]
-  }
+    "managerFilePatterns": ["/^(apps|middlewares|clusters/home/packages)/.+\\.yaml$/"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Memos sets only image.tag in the HelmRelease; the chart owns the repository.",
+      "managerFilePatterns": ["/^clusters/home/packages/memos/helmrelease\\.yaml$/"],
+      "matchStrings": ["\\n    image:\\n      tag: \"?(?<currentValue>[^\\s\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"],
+      "depNameTemplate": "ghcr.io/usememos/memos",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Keep the Nextcloud image.tag in step with the init container image in the same file.",
+      "managerFilePatterns": ["/^clusters/home/packages/nextcloud/helmrelease\\.yaml$/"],
+      "matchStrings": ["\\n    image:\\n      tag: \"?(?<currentValue>[^\\s\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"],
+      "depNameTemplate": "docker.io/library/nextcloud",
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Major updates need a decision before a PR is opened.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Not reconciled by Flux: merging changes Git only, so open a PR only when someone will also apply it.",
+      "matchFileNames": ["apps/**", "middlewares/**"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Chart versions are also pinned in .github/manifest-policy.yaml and the validators, which Renovate cannot update.",
+      "matchManagers": ["flux"],
+      "matchDepTypes": ["HelmChart"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Flux itself: the vendored bundle, CRD schemas and checksums must be regenerated together.",
+      "matchPackageNames": ["fluxcd/flux2"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Nextcloud is suspended, and its image is tied to the DB schema version in custom.config.php.",
+      "matchFileNames": ["clusters/home/packages/nextcloud/**"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "RSSHub tags are dates, not semver.",
+      "matchPackageNames": ["docker.io/diygod/rsshub"],
+      "versioning": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})$",
+      "dependencyDashboardApproval": false
+    },
+    {
+      "description": "Stateless and Flux-managed: automerge once validate-manifests passes.",
+      "matchFileNames": [
+        "clusters/home/packages/newspicks-to-reader/**",
+        "clusters/home/packages/rsshub/**"
+      ],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["patch", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Third-party images wait three days and roll out at most weekly.",
+      "matchFileNames": ["clusters/home/packages/rsshub/**"],
+      "matchDatasources": ["docker"],
+      "minimumReleaseAge": "3 days",
+      "schedule": ["* 0-8 * * 1"]
+    }
+  ]
 }
