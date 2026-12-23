@@ -6,3 +6,4 @@ resources:
   - pvc.yaml
   - config-local.yaml
   - helmrelease.yaml
+  - config-backup.yaml
