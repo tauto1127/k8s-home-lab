@@ -53,7 +53,7 @@
 
 ## Flux管理外のリソース
 
-- immich、kong、kubernetes-dashboard、kubero、CloudNativePG（`pg`）、redis、postgresなどは手動で管理している。
+- kong、kubernetes-dashboard、CloudNativePG（`pg`）、redis、postgresなどは手動で管理している。
   Gitの定義とliveがずれている可能性があるので、変更前にliveを確認し、変更後はGitの定義も更新する。
 - Fluxへの移行は `docs/manifest-ownership.md` の分類と手順に従う。
 

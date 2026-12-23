@@ -96,7 +96,6 @@ bindingは意図的にpackageから除外している。
 | `apps/taskschuter-mcp/` | `taskschuter-mcp-config` ConfigMap と `taskschuter-mcp-ghcr`、`taskschuter-mcp-runtime`、`taskschuter-mcp-tunnel` Secret が必要。 |
 | `apps/hindsight/runtime/` | `hindsight` namespace、ESO と `onepassword`、`nfs-client` が必要。既存の OAuth PVC とその内容を保持する。 |
 | `apps/hindsight/access-gateway/` | コードの ConfigMap を別途復元する。稼働中は Cloudflare 設定を直接指定しているが、公開定義では `hindsight-access-gateway` Secret の `CF_ACCESS_AUD`、`CF_ACCESS_ISS`、`CF_ACCESS_JWKS_URL` を参照する。適用前に作成すること。 |
-| `middlewares/kubero-operator/`, `apps/kubero/` | Operator と CRD を先に用意する。`kubero-secrets`、非公開の `sessionKey` と `webhook_url`、既存の `kubero-data` PVC を保持する。Operator が生成する Helm release は別途適用しない。 |
 
 ## generated resource
 
@@ -105,7 +104,7 @@ bindingは意図的にpackageから除外している。
 - Helm-generated Deployment、Service、release Secretなどの子resource
 - External Secretsまたはcert-managerが生成するSecret
 - CloudNativePGが生成するPod、Service、certificate
-- MetalLB、Kubero、Percona、その他のoperatorが生成するchild resource
+- MetalLB、Percona、その他のoperatorが生成するchild resource
 
 ## 現在のtreeから削除したもの
 
