@@ -6,7 +6,7 @@
 Fluxが現在そのリソースを所有していることを意味しない。PR #43は停止状態の
 移行準備だった。bootstrapは別途適用済みで、2026-09-07の読み取り確認ではFluxの
 4 controllerとrootが稼働している。PR #46のESO controller移行はReady確認まで完了済み。
-今回のGit desiredではESO controllerとESO configが有効で、Nextcloudは停止中。
+Nextcloud は ESO に依存する設定とアプリの2パッケージに分けて同期する。
 2026-12にシークレットの正本は1Password（`onepassword` ClusterSecretStore、vault `home-lab`）へ移行済み。GCP Secret Managerの`secret-store-provider`、Bitwarden SDK server、Secrets Store CSI DriverはGitから削除した。すべて`prune: false`のため、live側の残骸は手動で削除する。
 
 ## 分類
@@ -44,7 +44,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/n8n/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/n8n/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | n8n app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart は OCI `8gears` `n8n` 1.0.7。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
 | `clusters/home/packages/nextcloud-config/` | flux-managed | ESO に依存し、既存の `nextcloud-db-secret` ExternalSecret のみを管理する。生成される Secret は ESO が管理する。 |
-| `clusters/home/packages/nextcloud/` | migration-pending | 設定パッケージの Ready を依存条件とし、アプリの有効化は別に行う。 |
+| `clusters/home/packages/nextcloud/` | flux-managed | `nextcloud-config` の Ready を待ち、既存の Helm release を管理する。 |
 | `clusters/home/packages/hindsight/`, `apps/hindsight/values.yaml`, `apps/hindsight/runtime/` | flux-managed | HelmRelease は既存 values から生成する ConfigMap を参照。ESO と OAuth PVC は Kustomization、モデルキャッシュ PVC は Helm が管理する。アクセスゲートウェイは別管理。 |
 | `apps/wordpress/external-secret.yaml`, `wordpress-deployment.yaml`, `wordpress-pvc.yaml`, `kustomization.yaml` | flux-candidate | WordPress workloadの入力。現時点ではpackageからMySQLを意図的に除外している。 |
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
@@ -65,7 +65,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `pv/test-pvc.yaml` | excluded | test PVCは現在もBoundのため、cleanupは別途storageの判断が必要。 |
 | `clusters/home/flux-system/gotk-components.yaml` | bootstrap | Flux `v2.9.3`のCRD/controller/RBAC。生成物とupstream bytesのSHA256をpolicyで検証し、公式bundleの`cluster-admin`付与を含むcluster適用は別承認とする。 |
 | `clusters/home/flux-system/gotk-sync.yaml` | bootstrap | public GitRepositoryとactive root Kustomization。rootは`flux-system/`だけをcomposeし、`packages/`を直接所有しない。 |
-| `clusters/home/flux-system/sync.yaml` | flux-managed | パッケージの同期と依存関係を定義。Nextcloud のみ停止中で、全パッケージ `prune: false`。 |
+| `clusters/home/flux-system/sync.yaml` | flux-managed | パッケージの同期と依存関係を定義。全パッケージ `prune: false`。 |
 | `clusters/home/packages/newspicks-to-reader/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | newspicks-to-reader app-active package。新規 workload。外側Kustomizationは`suspend: false`、`prune: false`。raw Deployment 2本（ingest / fulltext）、PVC、ExternalSecret、Ingress。imageは`ghcr.io/tauto1127/newspicks-to-reader:0.1.0@sha256:917378f6244b9d8b15f41d3ed28319cd9155da2f62cc9ea1ca5e05b8b849b360`。GHCR private のため imagePullSecret と remote key 3 件が前提。 |
 | `clusters/home/packages/eso-controller/helmrelease.yaml` | flux-managed | PR #46で移行済み。初回upgrade成功、Ready、chart artifact digest一致を確認済み。 |
 
@@ -84,9 +84,9 @@ bindingは意図的にpackageから除外している。
 
 - ESOのGit定義はPR #43から`clusters/home/packages/eso-controller/helmrelease.yaml`に存在し、PR #46で既存Helm release（chart `external-secrets-0.14.4`）のFlux管理への移行を完了した。2026-09-07の読み取り確認でもHelmReleaseはReadyだった。このPRはcontrollerを再度有効化するものではなく、既存の`ClusterSecretStore`だけをESO config packageでFlux管理へ移す。旧`middlewares/external-secrets-operator/helmfile.yaml`が管理していたのはESO本体ではなくSecrets Store CSI Driverである。
 - Secrets Store CSI Driverは2026-12に使用Podがないことを確認して廃止した。
-- Nextcloudは`migration-pending`。停止中のHelmReleaseは既存release revision 47（chart `9.1.3`、`35.0.2-apache`）の設定を基準とする。旧Helmfileは設定の一部しか含まないため、upgradeに使わない。実際の認証情報は1Passwordから同期する`nextcloud-db-secret`を参照する。chartが別途生成する`nextcloud-db`はDBパスワードが空で、Deploymentから参照しない。
+- Nextcloud は chart `9.1.3`、`35.0.2-apache` を維持する。旧 Helmfile は設定の一部しか含まないため使わない。認証情報は 1Password から同期する `nextcloud-db-secret` を参照し、chart が生成する `nextcloud-db` は使わない。Helm 4 の空の hooks 設定による再起動を防ぐため、既知のハッシュだけを従来値に変換する。hooks や chart の更新時は再レンダリングし、計画再起動時に変換を外す。
 - 有効化前に既存releaseと再度render比較し、外部MySQLとNFSのユーザーデータ・追加アプリの復元手段、管理外のConfigMap `nextcloud-apache-tuning`、外部Redis、Secret参照を確認する。データと追加アプリはPVCではなくNFSを直接マウントする。webrootは`emptyDir`のため、更新時は初期化コンテナのイメージと`custom.config.php`内のDBスキーマバージョンにも注意する。
-- `activation-blocked` は CI 用のマーカー。CLI で手動 resume せず、`nextcloud-config` の Ready と Secret の同期を確認してから Git でアプリを有効化する。
+- `nextcloud-config` の Ready と Secret の同期を確認する。停止する場合は外側の Kustomization だけでなく、既に作成された HelmRelease も停止する。
 - activationはCLI resumeではなく、外側Kustomizationと内側HelmReleaseを同一Git commitでfalseにする別PRで行う。activation PRマージ前のliveは既存Helm ownerのままで、成功後のdesired/runtime境界だけがFlux HelmReleaseになる。root reconciliationはGitのsuspend:trueを戻り先とする。特に、親Kustomizationが子Kustomizationを取り込む構造を自動検出で二重登録しない。controllers、CRDs、PVC/PV、Secret生成物、依存するカスタムリソースは境界と`dependsOn`を分け、初回は`prune: false`とする。
 
 ## Helm の差分検出
