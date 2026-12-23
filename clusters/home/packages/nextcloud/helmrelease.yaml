@@ -20,10 +20,14 @@ spec:
         namespace: flux-system
       interval: 30m
   install:
-    createNamespace: true
+    createNamespace: false
+    crds: Skip
+    disableTakeOwnership: true
     remediation:
       retries: 0
   upgrade:
+    crds: Skip
+    disableTakeOwnership: true
     remediation:
       retries: 0
       remediateLastFailure: false
@@ -31,12 +35,183 @@ spec:
     keepHistory: true
   values:
     image:
-      repository: docker.io/library/nextcloud
       tag: 35.0.2-apache@sha256:b2de54764f1ce7d47d221536f72af93567116420d6c06cfc16bccf55b0403fbe
     replicaCount: 1
     nextcloud:
+      configs:
+        custom.config.php: |-
+          <?php
+          $CONFIG = array (
+            'instanceid' => 'oceeyd54cokv',
+            # passwordsalt and secret are synced from GCP Secret Manager into
+            # nextcloud-db-secret (see external-secret.yaml) and mounted at
+            # /run/secrets/nextcloud. Read them from there instead of hardcoding.
+            'passwordsalt' => trim(file_get_contents('/run/secrets/nextcloud/passwordsalt')),
+            'secret' => trim(file_get_contents('/run/secrets/nextcloud/secret')),
+            'installed' => true,
+            # Required since Nextcloud 33 (Snowflake IDs); single instance => 0.
+            'server_id' => 0,
+            # App Store apps install into the persistent (NFS) path so they survive
+            # the ephemeral emptyDir webroot being re-seeded on every restart.
+            'apps_paths' => array(
+              array('path' => '/var/www/html/apps', 'url' => '/apps', 'writable' => false),
+              array('path' => '/var/www/html/persistent_apps', 'url' => '/persistent_apps', 'writable' => true),
+            ),
+            # Pinned because the webroot is an ephemeral emptyDir: the primary
+            # config.php (where occ writes the version) does not survive restarts,
+            # so the installed DB-schema version must be declared here. Bump this to
+            # the new version AFTER running `occ upgrade` when upgrading Nextcloud.
+            'version' => '35.0.2.2',
+            'maintenance_window_start' => 16,
+            'filesystem_check_changes' => 1,
+            'datadirectory' => '/nc-userdata',
+            'dbtype' => 'mysql',
+            'dbhost' => '192.168.11.17',
+            'dbname' => 'nextcloud',
+            'dbuser' => 'nextcloud',
+            'dbpassword' => trim(file_get_contents('/run/secrets/nextcloud/db-password')),
+            'dbtableprefix' => 'oc_',
+            'mysql.utf8mb4' => true,
+            'trusted_domains' => array(
+              '0' => 'nc.takutk.com',
+              '1' => '192.168.11.4',
+              '2' => '192.168.11.213',
+            ),
+            'trusted_proxies' => array('0' => '192.168.11.211', '1' => '10.244.0.0/16'),
+            'overwriteprotocol' => 'https',
+            'overwrite.cli.url' => 'https://nc.takutk.com',
+            'memcache.local' => '\\OC\\Memcache\\APCu',
+            'memcache.locking' => '\\OC\\Memcache\\Redis',
+            'redis' => array(
+              'host' => 'redis-master.redis.svc.cluster.local',
+              'port' => 6379,
+              'timeout' => 0.0,
+              'password' => '',
+            ),
+            'default_phone_region' => 'JP',
+            'mail_domain' => 'gmail.com',
+            'mail_from_address' => 'takuto2187',
+            'mail_smtpmode' => 'smtp',
+            'mail_smtphost' => 'smtp.gmail.com',
+            'mail_smtpport' => '587',
+            'mail_smtpauth' => 1,
+            'mail_smtpname' => 'takuto2187@gmail.com',
+          );
       existingSecret:
         enabled: true
+        passwordKey: nextcloud-password
         secretName: nextcloud-db-secret
         usernameKey: nextcloud-username
-        passwordKey: nextcloud-password
+      extraEnv:
+        - name: NEXTCLOUD_INIT_HTACCESS
+          value: 'true'
+        - name: PHP_UPLOAD_LIMIT
+          value: 16G
+        - name: PHP_MEMORY_LIMIT
+          value: 512M
+        - name: APACHE_BODY_LIMIT
+          value: '17179869184'
+      extraInitContainers:
+        - command:
+            - sh
+            - -c
+            - mkdir -p /seed/html /seed/config /seed/custom_apps /seed/themes /seed/data && cp -a /usr/src/nextcloud/.
+              /seed/html/ && cp -a /usr/src/nextcloud/config/. /seed/config/ && touch /seed/config/config.php && chown
+              -R 33:33 /seed
+          image: docker.io/library/nextcloud:35.0.2-apache@sha256:b2de54764f1ce7d47d221536f72af93567116420d6c06cfc16bccf55b0403fbe
+          name: seed-webroot
+          volumeMounts:
+            - mountPath: /seed
+              name: nextcloud-main
+      extraVolumeMounts:
+        - mountPath: /run/secrets/nextcloud
+          name: db-secret
+          readOnly: true
+        - mountPath: /nc-userdata
+          name: nextcloud-userdata
+        - mountPath: /var/www/html/persistent_apps
+          name: nextcloud-persistent-apps
+        - mountPath: /etc/apache2/conf-enabled/zzz-tuning.conf
+          name: apache-tuning
+          subPath: zzz-tuning.conf
+      extraVolumes:
+        - name: db-secret
+          secret:
+            secretName: nextcloud-db-secret
+        - name: nextcloud-userdata
+          nfs:
+            path: /mnt/md0/nextcloud
+            server: 192.168.11.9
+        - name: nextcloud-persistent-apps
+          nfs:
+            path: /mnt/md0/apps/nextcloud/persistent_apps
+            server: 192.168.11.9
+        - configMap:
+            name: nextcloud-apache-tuning
+          name: apache-tuning
+      host: nc.takutk.com
+      phpConfigs:
+        zzz-nextcloud-session.ini: |
+          session.save_handler=redis
+          session.save_path="tcp://redis-master.redis.svc.cluster.local:6379"
+          redis.session.locking_enabled=1
+          redis.session.lock_retries=-1
+          redis.session.lock_wait_time=10000
+        zzz-nextcloud-tuning.ini: |
+          ; tuned 2026-11-21
+          opcache.memory_consumption=512
+          opcache.max_accelerated_files=20000
+          opcache.interned_strings_buffer=64
+          apc.shm_size=128M
+          memory_limit=512M
+          max_execution_time=600
+      trustedDomains:
+        - nc.takutk.com
+        - 192.168.11.4
+    cronjob:
+      enabled: false
+      type: sidecar
+    externalDatabase:
+      database: nextcloud
+      enabled: true
+      existingSecret:
+        passwordKey: db-password
+        secretName: nextcloud-db-secret
+      host: 192.168.11.17
+      type: mysql
+      user: nextcloud
+    ingress:
+      annotations:
+        konghq.com/proxy-connect-timeout: '60'
+        konghq.com/proxy-read-timeout: '3600'
+        konghq.com/proxy-write-timeout: '3600'
+        konghq.com/strip-path: 'false'
+      className: kong
+      enabled: true
+      hosts:
+        - host: nc.takutk.com
+          paths:
+            - path: /
+              pathType: Prefix
+      tls: []
+    internalDatabase:
+      enabled: false
+    livenessProbe:
+      enabled: false
+    persistence:
+      enabled: false
+      nextcloudData:
+        enabled: false
+    readinessProbe:
+      enabled: false
+    redis:
+      enabled: false
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+    service:
+      annotations:
+        metallb.universe.tf/loadBalancerIPs: 192.168.11.213
+      port: 80
+      type: LoadBalancer

@@ -81,8 +81,8 @@ bindingは意図的にpackageから除外している。
 
 - ESOのGit定義はPR #43から`clusters/home/packages/eso-controller/helmrelease.yaml`に存在し、PR #46で既存Helm release（chart `external-secrets-0.14.4`）のFlux管理への移行を完了した。2026-09-07の読み取り確認でもHelmReleaseはReadyだった。このPRはcontrollerを再度有効化するものではなく、既存の`ClusterSecretStore`だけをESO config packageでFlux管理へ移す。旧`middlewares/external-secrets-operator/helmfile.yaml`が管理していたのはESO本体ではなくSecrets Store CSI Driverである。
 - Secrets Store CSI Driverは2026-12に使用Podがないことを確認して廃止した。
-- Nextcloudはlive Helm chart `9.1.3`で、Podが使用中の`33.0.5-apache` image digestに固定した。liveはExternalSecretが生成する`nextcloud-db-secret`を参照しているため、Helmfileも同じSecret名とキーを参照し、chartの既定資格情報Secretをrenderしない。ExternalSecret自体のGit ownerとHelm chartの全valuesが一致したことまでは確認していないため、HelmRelease化は引き続き`migration-pending`とする。
-- Nextcloud valuesは不完全で、既存releaseをupgradeするとchart defaultsへ戻る危険がある。Ingress/PVC/NFS/Service/cron/probes/TLS、既存release adoptionと完全parityが証明されるまで`activation-blocked`で停止し、runbook対象外とする。Secret値を取得せず証明できない場合はvaluesを補完しない。
+- Nextcloudは`migration-pending`。停止中のHelmReleaseは既存release revision 47（chart `9.1.3`、`35.0.2-apache`）の設定を基準とする。旧Helmfileは設定の一部しか含まないため、upgradeに使わない。実際の認証情報は1Passwordから同期する`nextcloud-db-secret`を参照する。chartが別途生成する`nextcloud-db`はDBパスワードが空で、Deploymentから参照しない。
+- 有効化前に既存releaseと再度render比較し、外部MySQLとNFSのユーザーデータ・追加アプリの復元手段、管理外のConfigMap `nextcloud-apache-tuning`、外部Redis、Secret参照を確認する。データと追加アプリはPVCではなくNFSを直接マウントする。webrootは`emptyDir`のため、更新時は初期化コンテナのイメージと`custom.config.php`内のDBスキーマバージョンにも注意する。
 - `activation-blocked` annotationはCI markerでありFlux nativeの強制機構ではない。Nextcloudの外側Kustomizationだけを手動resumeするとExternalSecretが先に適用され得るため、CLI resume/手動unsuspendは禁止する。将来activationにはSecret適用phaseの分離またはadmission policyを必須とする。
 - activationはCLI resumeではなく、外側Kustomizationと内側HelmReleaseを同一Git commitでfalseにする別PRで行う。activation PRマージ前のliveは既存Helm ownerのままで、成功後のdesired/runtime境界だけがFlux HelmReleaseになる。root reconciliationはGitのsuspend:trueを戻り先とする。特に、親Kustomizationが子Kustomizationを取り込む構造を自動検出で二重登録しない。controllers、CRDs、PVC/PV、Secret生成物、依存するカスタムリソースは境界と`dependsOn`を分け、初回は`prune: false`とする。
 
