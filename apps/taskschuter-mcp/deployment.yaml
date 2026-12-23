@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskschuter-mcp
+  labels:
+    app.kubernetes.io/name: taskschuter-mcp
+    app.kubernetes.io/part-of: taskschuter-mcp
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: taskschuter-mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: taskschuter-mcp
+        app.kubernetes.io/part-of: taskschuter-mcp
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: taskschuter-mcp-ghcr
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp
+          image: ghcr.io/tauto1127/taskchuter_mcp@sha256:b68ca7e2cd80eb69640a80164c6c224950cd6c9d13edbf97ac6568daf0cb5912
+          ports:
+            - name: http
+              containerPort: 8080
+          # External ConfigMap: MCP_PUBLIC_URL, PORT (8080), SUPABASE_URL,
+          # TASKSCHUTER_CLI_OAUTH_CLIENT_ID and TASKSCHUTER_TIMEZONE (Asia/Tokyo).
+          envFrom:
+            - configMapRef:
+                name: taskschuter-mcp-config
+          env:
+            - name: SUPABASE_PUBLISHABLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: taskschuter-mcp-runtime
+                  key: SUPABASE_PUBLISHABLE_KEY
+            - name: TASKSCHUTER_ALLOWED_USER_IDS
+              valueFrom:
+                secretKeyRef:
+                  name: taskschuter-mcp-runtime
+                  key: TASKSCHUTER_ALLOWED_USER_IDS
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 2
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

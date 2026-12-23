@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hindsight-access-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: hindsight-access-gateway
+  template:
+    metadata:
+      labels:
+        app: hindsight-access-gateway
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: node:22-alpine
+          imagePullPolicy: IfNotPresent
+          command: [node, /opt/gateway/gateway.cjs]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: mcp
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: HINDSIGHT_ORIGIN
+              value: http://hindsight-api.hindsight.svc.cluster.local:8888
+            # Provision this Secret outside Git before replacing the live inline settings.
+            - name: CF_ACCESS_AUD
+              value: ""
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-access-gateway
+                  key: CF_ACCESS_AUD
+            - name: CF_ACCESS_ISS
+              value: ""
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-access-gateway
+                  key: CF_ACCESS_ISS
+            - name: CF_ACCESS_JWKS_URL
+              value: ""
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-access-gateway
+                  key: CF_ACCESS_JWKS_URL
+            - name: HINDSIGHT_BACKEND_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hindsight-runtime
+                  key: HINDSIGHT_API_TENANT_API_KEY
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 30m
+              memory: 80Mi
+            limits:
+              cpu: 400m
+              memory: 256Mi
+          volumeMounts:
+            - name: source
+              mountPath: /opt/gateway
+              readOnly: true
+      volumes:
+        - name: source
+          configMap:
+            # Externally generated; retain this revision for gateway.cjs.
+            name: hindsight-access-gateway-code-22m69fhf4t

@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: audiobookshelf
+  name: audiobookshelf
+  namespace: audiobookshelf
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audiobookshelf
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: audiobookshelf
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k8s-worker-node-2
+      tolerations:
+        - effect: NoSchedule
+          key: node-role.kubernetes.io/control-plane
+          operator: Exists
+      securityContext:
+        fsGroup: 33
+        runAsGroup: 33
+        runAsUser: 33
+      initContainers:
+        - command:
+            - sh
+            - -c
+            - chown -R 33:33 /config
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          name: prepare-config
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: /config
+              name: config
+      containers:
+        - env:
+            - name: TZ
+              value: Asia/Tokyo
+            - name: PORT
+              value: '13378'
+          image: ghcr.io/advplyr/audiobookshelf:2.35.1
+          imagePullPolicy: IfNotPresent
+          name: audiobookshelf
+          ports:
+            - containerPort: 13378
+              name: http
+              protocol: TCP
+          volumeMounts:
+            - mountPath: /config
+              name: config
+            - mountPath: /metadata
+              name: library
+              subPath: metadata
+            - mountPath: /audiobooks
+              name: library
+              subPath: audiobooks
+            - mountPath: /podcasts
+              name: library
+              readOnly: true
+              subPath: podcasts
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: audiobookshelf-config
+        - name: library
+          persistentVolumeClaim:
+            claimName: audiobookshelf-library
