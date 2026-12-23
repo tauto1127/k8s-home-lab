@@ -656,6 +656,14 @@ fluxActivation:
           kind: HelmRelease
           namespace: jellyfin
           name: jellyfin
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: jellyfin
+          name: jellyfin-config-backup
+        - apiVersion: batch/v1
+          kind: CronJob
+          namespace: jellyfin
+          name: jellyfin-config-backup
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system

@@ -1720,7 +1720,7 @@ end
 def test_jellyfin_preparation_contract
   package_root = File.join(ROOT, "clusters/home/packages/jellyfin")
   package_kustomization = YAML.safe_load(File.read(File.join(package_root, "kustomization.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
-  assert(package_kustomization["resources"] == ["namespace.yaml", "helmrepository.yaml", "pvc.yaml", "config-local.yaml", "helmrelease.yaml"], "Jellyfin package composition drifted")
+  assert(package_kustomization["resources"] == ["namespace.yaml", "helmrepository.yaml", "pvc.yaml", "config-local.yaml", "helmrelease.yaml", "config-backup.yaml"], "Jellyfin package composition drifted")
 
   helm = YAML.safe_load(File.read(File.join(package_root, "helmrelease.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
   assert(helm.dig("spec", "suspend") == false, "Jellyfin HelmRelease must run at app-active")

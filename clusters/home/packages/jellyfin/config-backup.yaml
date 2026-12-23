@@ -1,0 +1,96 @@
+# Daily backup of Jellyfin /config (worker-local disk) to NFS. Keeps 7 generations.
+# Databases are copied with SQLite's online backup API; a plain file copy of a live WAL database can be corrupt.
+# Restore: suspend HelmRelease jellyfin, scale the Deployment to 0, empty /config,
+# extract one archive into it, then resume the HelmRelease.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jellyfin-config-backup
+  namespace: jellyfin
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: nfs-client
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: jellyfin-config-backup
+  namespace: jellyfin
+spec:
+  # After the Proxmox vzdump job (02:30) to avoid stacking disk load.
+  schedule: "0 4 * * *"
+  timeZone: Asia/Tokyo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: backup
+              image: docker.io/library/python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+              command: ["python3", "-c"]
+              args:
+                - |
+                  import contextlib, pathlib, sqlite3, tarfile, tempfile, time
+
+                  src = pathlib.Path("/config")
+                  dst = pathlib.Path("/backup")
+                  name = "jellyfin-config-" + time.strftime("%Y%m%d-%H%M%S") + ".tar.gz"
+
+                  def skip(info):
+                      p = info.name
+                      if p.split("/")[0] in ("log", "cache", "transcodes") or ".db" in p.rsplit("/", 1)[-1]:
+                          return None
+                      return info
+
+                  with tempfile.TemporaryDirectory() as work:
+                      dbs = sorted((src / "data").glob("*.db"))
+                      if not dbs:
+                          raise SystemExit("no database found under /config/data")
+                      for db in dbs:
+                          copy = pathlib.Path(work) / db.name
+                          with contextlib.closing(sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=60)) as a, \
+                               contextlib.closing(sqlite3.connect(copy)) as b:
+                              a.backup(b)
+                              result = b.execute("PRAGMA quick_check").fetchone()[0]
+                          if result != "ok":
+                              raise SystemExit(f"{db.name}: quick_check failed: {result}")
+                      tmp = dst / (name + ".partial")
+                      with tarfile.open(tmp, "w:gz") as tar:
+                          for entry in sorted(src.iterdir()):
+                              tar.add(entry, arcname=entry.name, filter=skip)
+                          for copy in sorted(pathlib.Path(work).iterdir()):
+                              tar.add(copy, arcname="data/" + copy.name)
+                      tmp.rename(dst / name)
+
+                  for old in sorted(dst.glob("jellyfin-config-*.tar.gz"))[:-7]:
+                      old.unlink()
+                  print(name, (dst / name).stat().st_size, "bytes;", len(dbs), "databases ok")
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: config
+              persistentVolumeClaim:
+                claimName: jellyfin-config-local
+            - name: backup
+              persistentVolumeClaim:
+                claimName: jellyfin-config-backup
