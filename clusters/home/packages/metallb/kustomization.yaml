@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../../middlewares/metallb-native
+patches:
+  # MetalLB rotates both the webhook certificate and the conversion CA.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: metallb-webhook-cert
+        namespace: metallb-system
+  - target:
+      kind: CustomResourceDefinition
+      name: bgppeers\.metallb\.io
+    patch: |-
+      - op: remove
+        path: /spec/conversion/webhook/clientConfig/caBundle
+  # Keep the existing Pod templates intact during adoption.
+  - target:
+      kind: Deployment|DaemonSet
+    patch: |-
+      - op: add
+        path: /spec/template/metadata/annotations/kubectl.kubernetes.io~1restartedAt
+        value: "2025-12-07T23:02:23+09:00"
