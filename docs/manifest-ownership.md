@@ -41,8 +41,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/n8n/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/n8n/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | n8n app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart は OCI `8gears` `n8n` 1.0.7。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
 | `apps/nextcloud/helmfile.yaml` | migration-pending | chart 9.1.3、liveのNextcloud image digest、liveのExternalSecret target/store/remote keyを安全なフィールドだけで一致確認した。PR #36の全valuesは未証明のため、Flux HelmReleaseは停止状態で残す。 |
-| `apps/portainer/portainer-pvc.yaml`, `kustomization.yaml` | flux-candidate | PVCの削除保護が必要。 |
-| `apps/portainer/helmfile.yaml` | migration-pending | render結果と比較してから変換する。 |
+| `apps/hindsight/values.yaml` | migration-pending | 外部管理のHelm release用。モデルキャッシュとOAuth用PVCを維持する。 |
 | `apps/wordpress/external-secret.yaml`, `wordpress-deployment.yaml`, `wordpress-pvc.yaml`, `kustomization.yaml` | flux-candidate | WordPress workloadの入力。現時点ではpackageからMySQLを意図的に除外している。 |
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
 | `middlewares/cert-manager/helmfile.yaml` | migration-pending | 依存するresourceより先にcontroller releaseを変換する。 |
