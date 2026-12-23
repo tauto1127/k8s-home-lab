@@ -36,6 +36,14 @@ def test_cumulative_activation_validation
   validate_activation_phase_contract!(activation, failures)
   assert(failures.empty?, "cumulative ESO phase contract rejected the repository policy: #{failures.join('; ')}")
 
+  cert_manager = YAML.safe_load(File.read(File.join(ROOT, "clusters/home/packages/cert-manager/helmrelease.yaml")))
+  safety = activation.fetch("activeHelmReleases").find { |entry| entry["name"] == "cert-manager" }.fetch("safety")
+  cert_manager.fetch("spec").fetch("values").delete("crds")
+  cert_failures = []
+  validate_active_helm_release_safety(cert_manager, "cert-manager", safety, cert_failures)
+  assert(cert_failures.any? { |message| message.include?("spec.values.crds.enabled must be true") },
+         "cert-manager could stop rendering its existing CRDs")
+
   previous_activation = {
     "phase" => "eso-controller",
     "reason" => "previous controller-only activation phase",

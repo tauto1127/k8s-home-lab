@@ -53,7 +53,8 @@
 
 ## Flux管理外のリソース
 
-- kong、kubernetes-dashboard、CloudNativePG（`pg`）、redis、postgresなどは手動で管理している。
+- kubernetes-dashboard、CloudNativePG（`pg`）、redis、postgresなどは手動で管理している。
+- `apps/dashboard/helmfile.yaml` は Flux 管理下の Kong も含むため、Dashboard だけを選択して適用する。
   Gitの定義とliveがずれている可能性があるので、変更前にliveを確認し、変更後はGitの定義も更新する。
 - Fluxへの移行は `docs/manifest-ownership.md` の分類と手順に従う。
 

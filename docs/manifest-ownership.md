@@ -30,7 +30,8 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | --- | --- | --- |
 | `apps/dashboard/dashboard-ingress.yaml`, `dashboard-user-root.yaml`, `kustomization.yaml` | flux-candidate | DashboardのroutingとServiceAccount。 |
 | `apps/dashboard/crb-user-root.yaml` | migration-pending | `cluster-admin`を付与する。reconciliationの前にleast privilegeへ置き換える。 |
-| `apps/dashboard/helmfile.yaml` | migration-pending | アーカイブ済みのDashboardを、retired repositoryの7.13.0に固定している。HelmReleaseへ変換する前に、Headlampを評価する。 |
+| `apps/dashboard/helmfile.yaml` | migration-pending | Dashboard のみ手動管理。Kong と一括で適用しない。 |
+| `clusters/home/packages/kong/` | flux-managed | 既存の `kong/kong` release とプロキシ IP を維持。Webhook の鍵は既存 Secret を再利用する。Dashboard 内蔵 Kong は対象外。 |
 | `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 |
 | `apps/audiobookshelf/` | flux-managed | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
 | `apps/mau-relay/`, `apps/taskschuter-mcp/` | flux-managed | Namespace・Deployment・Service が対象。非公開の ConfigMap と Secret は管理外。 |
@@ -43,17 +44,17 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/n8n/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/n8n/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | n8n app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart は OCI `8gears` `n8n` 1.0.7。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
 | `apps/nextcloud/helmfile.yaml` | migration-pending | chart 9.1.3、liveのNextcloud image digest、liveのExternalSecret target/store/remote keyを安全なフィールドだけで一致確認した。PR #36の全valuesは未証明のため、Flux HelmReleaseは停止状態で残す。 |
-| `apps/hindsight/values.yaml` | migration-pending | 外部管理のHelm release用。モデルキャッシュとOAuth用PVCを維持する。 |
+| `clusters/home/packages/hindsight/`, `apps/hindsight/values.yaml`, `apps/hindsight/runtime/` | flux-managed | HelmRelease は既存 values から生成する ConfigMap を参照。ESO と OAuth PVC は Kustomization、モデルキャッシュ PVC は Helm が管理する。アクセスゲートウェイは別管理。 |
 | `apps/wordpress/external-secret.yaml`, `wordpress-deployment.yaml`, `wordpress-pvc.yaml`, `kustomization.yaml` | flux-candidate | WordPress workloadの入力。現時点ではpackageからMySQLを意図的に除外している。 |
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
-| `middlewares/cert-manager/helmfile.yaml` | migration-pending | 依存するresourceより先にcontroller releaseを変換する。 |
+| `clusters/home/packages/cert-manager/` | flux-managed | 既存の Helm release を管理する。6件の CRD は chart のテンプレートなので `values.crds.enabled: true` を維持する。旧 `middlewares/cert-manager/helmfile.yaml` を手動適用しない。 |
 | `middlewares/couchdb/*.yaml` | flux-candidate | workload、PVC、ConfigMap、ExternalSecret、package Kustomization。 |
 | `clusters/home/packages/eso-config/clustersecretstore.yaml` | migration-pending | `onepassword` ClusterSecretStoreのGit owner。ESO controllerのReadyを依存条件として有効化。`external-secrets/onepassword-sa-token`は手動作成でGitに取り込まない。 |
 | `middlewares/grafana/grafana-external-secrets.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/grafana/external-secret.yaml`。secret materialは外部に保持する。 |
 | `middlewares/grafana/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。OTLP 名は live `gc-otlp-endpoint`。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/grafana/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Grafana k8s-monitoring app-active。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。親 chart `k8s-monitoring` 3.5.3 のみ。既存 Helm release を `disableTakeOwnership: true` で adopt する。alloy 4本は Alloy CR の子で、alloy-operator が管理する。helmfile は Ready 後の別PRで archive する。 |
 | `middlewares/metallb-native/*.yaml` | flux-candidate | vendored controller bundleとaddress configuration。 |
-| `middlewares/metrics-server/*.yaml` | flux-candidate | vendored controller bundleとpackage Kustomization。 |
+| `middlewares/metrics-server/*.yaml`, `clusters/home/packages/metrics-server/` | flux-managed | 既存の Deployment、Service、ServiceAccount、RBAC、APIService のみを管理する。`kube-system` Namespace は対象外。 |
 | `middlewares/nfs-subdir-external-provisioner/helmfile.yaml` | migration-pending | storage controllerの移行にはPVC/PVの安全性レビューが必要。 |
 | `middlewares/pg-operator/**` | flux-candidate | operatorとBarman pluginの入力。生成されるresourceはGitの直接の入力ではない。 |
 | `middlewares/pg/*.yaml` | flux-candidate | CloudNativePG custom resourceとExternalSecrets。以前inlineで定義していたapp-user Secretは、liveと一致するExternalSecret spec（2026-09-05時点で`Ready=True`、`SecretSynced`）に置き換えた。 |

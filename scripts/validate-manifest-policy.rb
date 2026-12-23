@@ -217,7 +217,7 @@ end
 documents.each do |path, stream|
   repository_manifest = path.match?(%r{\A(?:apps|middlewares|pv)/})
   chart_input = path.match?(%r{/chart/(?:Chart|values)\.yaml\z}) ||
-                path == "apps/hindsight/values.yaml" # Helm values for the externally installed hindsight release
+                path == "apps/hindsight/values.yaml" # Generated ConfigMap input for the Hindsight HelmRelease
   helmfile_input = File.basename(path) == "helmfile.yaml"
   kustomization_input = kustomization_file?(path)
   has_kubernetes_document = stream.any? do |document|

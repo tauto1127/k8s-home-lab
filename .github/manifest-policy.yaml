@@ -153,6 +153,114 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
+      name: hindsight
+      path: ./clusters/home/packages/hindsight
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: hindsight
+        - apiVersion: v1
+          kind: ConfigMap
+          namespace: hindsight
+          name: hindsight-chart-values
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: hindsight
+          name: hindsight-chatgpt-oauth
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: hindsight
+          name: hindsight-runtime
+        - apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: hindsight
+        - apiVersion: helm.toolkit.fluxcd.io/v2
+          kind: HelmRelease
+          namespace: hindsight
+          name: hindsight
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: kong
+      path: ./clusters/home/packages/kong
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: kong
+        - apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: kong
+        - apiVersion: helm.toolkit.fluxcd.io/v2
+          kind: HelmRelease
+          namespace: kong
+          name: kong
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: cert-manager
+      path: ./clusters/home/packages/cert-manager
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: cert-manager
+        - apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: cert-manager
+        - apiVersion: helm.toolkit.fluxcd.io/v2
+          kind: HelmRelease
+          namespace: cert-manager
+          name: cert-manager
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: metrics-server
+      path: ./clusters/home/packages/metrics-server
+      inventory:
+        - apiVersion: v1
+          kind: ServiceAccount
+          namespace: kube-system
+          name: metrics-server
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          namespace: ""
+          name: system:aggregated-metrics-reader
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          namespace: ""
+          name: system:metrics-server
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          namespace: kube-system
+          name: metrics-server-auth-reader
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          namespace: ""
+          name: metrics-server:system:auth-delegator
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          namespace: ""
+          name: system:metrics-server
+        - apiVersion: v1
+          kind: Service
+          namespace: kube-system
+          name: metrics-server
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: kube-system
+          name: metrics-server
+        - apiVersion: apiregistration.k8s.io/v1
+          kind: APIService
+          namespace: ""
+          name: v1beta1.metrics.k8s.io
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
       name: audiobookshelf
       path: ./clusters/home/packages/audiobookshelf
       inventory:
@@ -419,6 +527,85 @@ fluxActivation:
           namespace: grafana
           name: grafana-k8s-monitoring
   activeHelmReleases:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      namespace: hindsight
+      name: hindsight
+      owner:
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        namespace: flux-system
+        name: hindsight
+      chart:
+        name: hindsight
+        version: 1.3.1
+        repository:
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: hindsight
+          url: oci://ghcr.io/vectorize-io/charts
+        artifact:
+          url: https://github.com/hindsightai/hindsight/releases/download/v1.3.1/hindsight-1.3.1.tgz
+          sha256: e353c1afbba293085a1933d8b4f8b3c94493309f0cef1318ded13971be9b8bdc
+      safety:
+        disableHooks: true
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      namespace: kong
+      name: kong
+      owner:
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        namespace: flux-system
+        name: kong
+      chart:
+        name: kong
+        version: 2.52.0
+        repository:
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: kong
+          url: https://charts.konghq.com
+        artifact:
+          url: https://github.com/Kong/charts/releases/download/kong-2.52.0/kong-2.52.0.tgz
+          sha256: d531501f1ce6baf2906fb2a625208342ededb5e28ad7347f1376934b4bc948c7
+          crdInventory:
+            pathPrefix: kong/crds/
+            count: 1
+            setSha256: 0a8863feba10b6fb162808597a4805b219facd01e7fa5f780f192e262dd05254
+      safety:
+        disableHooks: true
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      namespace: cert-manager
+      name: cert-manager
+      owner:
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        namespace: flux-system
+        name: cert-manager
+      chart:
+        name: cert-manager
+        version: v1.21.1
+        repository:
+          apiVersion: source.toolkit.fluxcd.io/v1
+          kind: HelmRepository
+          namespace: flux-system
+          name: cert-manager
+          url: https://charts.jetstack.io
+        artifact:
+          url: https://charts.jetstack.io/charts/cert-manager-v1.21.1.tgz
+          sha256: c27101f3f3e2349fb4a9e704316105bf7b52ad73b8c8257d3498ef7f2f6a4adc
+          # The six CRDs share the templates directory with the controllers.
+          crdTemplates:
+            pathPrefix: cert-manager/templates/
+            count: 49
+            sha256: 5b4e143901351cfa16b93242429657a5840944a09f1a2076baf2b0fd458edac0
+      safety:
+        crdsEnabled: true
+        disableHooks: true
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       namespace: external-secrets
