@@ -132,7 +132,7 @@ releases:
               secretStoreRef:
                 name: onepassword
                 kind: ClusterSecretStore # or ClusterSecretStore
-              refreshInterval: "24h"
+              refreshInterval: "24h0m0s"
               target:
                 name: n8n-key
                 deletionPolicy: Retain
