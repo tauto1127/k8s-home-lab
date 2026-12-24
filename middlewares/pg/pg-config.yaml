@@ -57,4 +57,4 @@ spec:
         serverName: my-pgsql-cluster
   storage:
     size: 10Gi
-    storageClass: nfs-client
+    storageClass: ssd
