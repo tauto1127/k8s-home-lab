@@ -34,7 +34,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `clusters/home/packages/kong/` | flux-managed | 既存の `kong/kong` release とプロキシ IP を維持。Webhook の鍵は既存 Secret を再利用する。Dashboard 内蔵 Kong は対象外。 |
 | `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 |
 | `apps/audiobookshelf/` | flux-managed | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
-| `apps/mau-relay/`, `apps/taskschuter-mcp/` | flux-managed | Namespace・Deployment・Service が対象。非公開の ConfigMap と Secret は管理外。 |
+| `apps/mau-relay/`, `apps/taskschuter-mcp/` | flux-managed | アプリ設定は ExternalSecret で同期。トンネル認証などは下記の復元手順を参照。 |
 | `apps/jellyfin/jellyfin-pvc.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/jellyfin/pvc.yaml`。media claim と static PV。 |
 | `apps/jellyfin/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/jellyfin/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Jellyfin app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart `jellyfin` 3.2.0。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
@@ -45,7 +45,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `clusters/home/packages/n8n/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | n8n app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart は OCI `8gears` `n8n` 1.0.7。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
 | `clusters/home/packages/nextcloud-config/` | flux-managed | ESO に依存し、既存の `nextcloud-db-secret` ExternalSecret のみを管理する。生成される Secret は ESO が管理する。 |
 | `clusters/home/packages/nextcloud/` | flux-managed | `nextcloud-config` の Ready を待ち、既存の Helm release を管理する。 |
-| `clusters/home/packages/hindsight/`, `apps/hindsight/values.yaml`, `apps/hindsight/runtime/` | flux-managed | HelmRelease は既存 values から生成する ConfigMap を参照。ESO と OAuth PVC は Kustomization、モデルキャッシュ PVC は Helm が管理する。アクセスゲートウェイは別管理。 |
+| `clusters/home/packages/hindsight/`, `apps/hindsight/values.yaml`, `apps/hindsight/runtime/`, `apps/hindsight/access-gateway/` | flux-managed | HelmRelease は既存 values から生成する ConfigMap を参照。ESO、アクセスゲートウェイと OAuth PVC は Kustomization、モデルキャッシュ PVC は Helm が管理する。 |
 | `apps/hindsight/database/` | flux-candidate | 専用の role、database、`hindsight-role-auth` ExternalSecret。手動適用で稼働中。 |
 | `apps/wordpress/external-secret.yaml`, `wordpress-deployment.yaml`, `wordpress-pvc.yaml`, `kustomization.yaml` | flux-candidate | WordPress workloadの入力。現時点ではpackageからMySQLを意図的に除外している。 |
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
@@ -102,12 +102,12 @@ Secret 本体や private overlay は公開リポジトリに含めない。mau-r
 
 | パス | 前提 |
 | --- | --- |
-| `apps/mau-relay/` | `mau-relay-config` ConfigMap と `mau-relay-token`、`mau-relay-tunnel` Secret を先に用意する。 |
-| `apps/taskschuter-mcp/` | `taskschuter-mcp-config` ConfigMap と `taskschuter-mcp-ghcr`、`taskschuter-mcp-runtime`、`taskschuter-mcp-tunnel` Secret が必要。 |
+| `apps/mau-relay/` | `mau-relay-token`、`mau-relay-tunnel` Secret を先に用意する。設定ファイルは ESO の `mau-relay-config` Secret をマウントする。 |
+| `apps/taskschuter-mcp/` | `taskschuter-mcp-ghcr`、`taskschuter-mcp-runtime`、`taskschuter-mcp-tunnel` Secret が必要。設定は ESO の `taskschuter-mcp-config` Secret から読み込む。 |
 | `apps/hindsight/runtime/` | `hindsight` namespace、ESO と `onepassword`、`nfs-client` が必要。既存の OAuth PVC とその内容を保持する。 |
 | `apps/hindsight/database/` | 共有の `my-pgsql-cluster` と `onepassword` が必要。`apps/hindsight/runtime/` より先に適用する。既存 DB は `retain`。 |
 | `apps/hindsight/oauth-proxy/` | Cloudflare Worker。Worker の secret 4件（`SESSION_SECRET`、`PROXY_SECRET`、`HINDSIGHT_API_TOKEN`、`ALLOWED_EMAIL`）は Cloudflare 側で設定する。 |
-| `apps/hindsight/access-gateway/` | コードの ConfigMap は `kubectl create configmap -n hindsight hindsight-access-gateway-code-22m69fhf4t --from-file=gateway.cjs` で復元する。稼働中は Cloudflare 設定を直接指定しているが、公開定義では `hindsight-access-gateway` Secret の `CF_ACCESS_AUD`、`CF_ACCESS_ISS`、`CF_ACCESS_JWKS_URL` を参照する。適用前に作成すること。 |
+| `apps/hindsight/access-gateway/` | Cloudflare 設定は ESO の `hindsight-access-gateway` Secret を参照。`gateway.cjs` を変更するときは生成される ConfigMap 名を `.github/manifest-policy.yaml` の inventory に反映する。 |
 
 ## generated resource
 

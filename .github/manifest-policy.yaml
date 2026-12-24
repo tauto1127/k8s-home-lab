@@ -317,6 +317,18 @@ fluxActivation:
           namespace: hindsight
           name: hindsight-access-gateway
         - apiVersion: v1
+          kind: ConfigMap
+          namespace: hindsight
+          name: hindsight-access-gateway-code-22m69fhf4t
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: hindsight
+          name: hindsight-access-gateway
+        - apiVersion: v1
+          kind: Service
+          namespace: hindsight
+          name: hindsight-access-gateway
+        - apiVersion: v1
           kind: Namespace
           namespace: ""
           name: hindsight

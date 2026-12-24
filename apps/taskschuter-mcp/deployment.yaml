@@ -36,10 +36,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
-          # External ConfigMap: MCP_PUBLIC_URL, PORT (8080), SUPABASE_URL,
-          # TASKSCHUTER_CLI_OAUTH_CLIENT_ID and TASKSCHUTER_TIMEZONE (Asia/Tokyo).
           envFrom:
-            - configMapRef:
+            - secretRef:
                 name: taskschuter-mcp-config
           env:
             - name: SUPABASE_PUBLISHABLE_KEY
