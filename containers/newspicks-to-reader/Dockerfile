@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim-bookworm
+FROM python:3.15-slim-bookworm
 
 # Playwright のブラウザを /root/.cache に置くと、実行ユーザー 1000 から
 # 読めない（/root が 0700）ため、全ユーザーが読める共有パスに固定する。
