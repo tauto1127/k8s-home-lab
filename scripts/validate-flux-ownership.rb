@@ -541,7 +541,8 @@ def validate_activation_phase_contract!(activation, failures)
             ["flux-system", "mau-relay"],
             ["flux-system", "taskschuter-mcp"],
             ["flux-system", "immich"],
-            ["flux-system", "rsshub"]
+            ["flux-system", "rsshub"],
+            ["flux-system", "local-path-provisioner"]
           ].include?(pair)
         else
           [

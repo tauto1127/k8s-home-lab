@@ -690,6 +690,48 @@ fluxActivation:
           kind: HelmRelease
           namespace: grafana
           name: grafana-k8s-monitoring
+    - apiVersion: kustomize.toolkit.fluxcd.io/v1
+      kind: Kustomization
+      namespace: flux-system
+      name: local-path-provisioner
+      path: ./clusters/home/packages/local-path-provisioner
+      inventory:
+        - apiVersion: v1
+          kind: Namespace
+          namespace: ""
+          name: local-path-storage
+        - apiVersion: storage.k8s.io/v1
+          kind: StorageClass
+          namespace: ""
+          name: ssd
+        - apiVersion: v1
+          kind: ServiceAccount
+          namespace: local-path-storage
+          name: local-path-provisioner-service-account
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          namespace: local-path-storage
+          name: local-path-provisioner-role
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRole
+          namespace: ""
+          name: local-path-provisioner-role
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          namespace: local-path-storage
+          name: local-path-provisioner-bind
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: ClusterRoleBinding
+          namespace: ""
+          name: local-path-provisioner-bind
+        - apiVersion: v1
+          kind: ConfigMap
+          namespace: local-path-storage
+          name: local-path-config
+        - apiVersion: apps/v1
+          kind: Deployment
+          namespace: local-path-storage
+          name: local-path-provisioner
   activeHelmReleases:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
