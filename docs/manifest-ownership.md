@@ -86,7 +86,7 @@ bindingは意図的にpackageから除外している。
 - ESOのGit定義はPR #43から`clusters/home/packages/eso-controller/helmrelease.yaml`に存在し、PR #46で既存Helm release（chart `external-secrets-0.14.4`）のFlux管理への移行を完了した。2026-09-07の読み取り確認でもHelmReleaseはReadyだった。このPRはcontrollerを再度有効化するものではなく、既存の`ClusterSecretStore`だけをESO config packageでFlux管理へ移す。旧`middlewares/external-secrets-operator/helmfile.yaml`が管理していたのはESO本体ではなくSecrets Store CSI Driverである。
 - Secrets Store CSI Driverは2026-12に使用Podがないことを確認して廃止した。
 - Nextcloud は chart `9.1.3`、`35.0.2-apache` を維持する。旧 Helmfile は設定の一部しか含まないため使わない。認証情報は 1Password から同期する `nextcloud-db-secret` を参照し、chart が生成する `nextcloud-db` は使わない。Helm 4 の空の hooks 設定による再起動を防ぐため、既知のハッシュだけを従来値に変換する。hooks や chart の更新時は再レンダリングし、計画再起動時に変換を外す。
-- 有効化前に既存releaseと再度render比較し、外部MySQLとNFSのユーザーデータ・追加アプリの復元手段、管理外のConfigMap `nextcloud-apache-tuning`、外部Redis、Secret参照を確認する。データと追加アプリはPVCではなくNFSを直接マウントする。webrootは`emptyDir`のため、更新時は初期化コンテナのイメージと`custom.config.php`内のDBスキーマバージョンにも注意する。
+- Apache の `nextcloud-apache-tuning` は Nextcloud パッケージが管理する。更新時は外部 MySQL と NFS の復元手段、外部 Redis、Secret 参照を確認する。データと追加アプリは PVC ではなく NFS を直接マウントする。webroot は `emptyDir` のため、初期化コンテナのイメージと `custom.config.php` 内の DB スキーマバージョンにも注意する。
 - `nextcloud-config` の Ready と Secret の同期を確認する。停止する場合は外側の Kustomization だけでなく、既に作成された HelmRelease も停止する。
 - activationはCLI resumeではなく、外側Kustomizationと内側HelmReleaseを同一Git commitでfalseにする別PRで行う。activation PRマージ前のliveは既存Helm ownerのままで、成功後のdesired/runtime境界だけがFlux HelmReleaseになる。root reconciliationはGitのsuspend:trueを戻り先とする。特に、親Kustomizationが子Kustomizationを取り込む構造を自動検出で二重登録しない。controllers、CRDs、PVC/PV、Secret生成物、依存するカスタムリソースは境界と`dependsOn`を分け、初回は`prune: false`とする。
 
@@ -95,6 +95,8 @@ bindingは意図的にpackageから除外している。
 稼働中の HelmRelease は `driftDetection.mode: warn`。Helm の保存済みマニフェストと実環境の差分はイベントで報告し、差分検出による自動修復は行わない。`kubectl describe helmrelease -n <namespace> <name>` で確認する。
 
 ## アプリ復元時に別途必要な設定
+
+`home-lab` の `flux-hindsight-gateway`、`flux-mau-relay`、`flux-taskschuter-mcp` は ESO が各アプリの名前空間に同期する。既存設定との一致を確認してから参照を切り替える。
 
 Secret 本体や private overlay は公開リポジトリに含めない。mau-relay と taskschuter-mcp は復元時に namespace と下記の依存リソースを先に用意する。
 

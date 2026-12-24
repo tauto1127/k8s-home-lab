@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextcloud-apache-tuning
+  namespace: nextcloud
+data:
+  zzz-tuning.conf: |
+    <IfModule mpm_prefork_module>
+        StartServers            8
+        MinSpareServers         8
+        MaxSpareServers         16
+        MaxRequestWorkers       48
+        MaxConnectionsPerChild  10000
+    </IfModule>

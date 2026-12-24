@@ -312,6 +312,9 @@ spec:
   force: false
   suspend: false
   wait: true
+  dependsOn:
+    - name: eso-controller
+    - name: eso-config
   sourceRef:
     kind: GitRepository
     name: flux-system
@@ -330,6 +333,9 @@ spec:
   force: false
   suspend: false
   wait: true
+  dependsOn:
+    - name: eso-controller
+    - name: eso-config
   sourceRef:
     kind: GitRepository
     name: flux-system

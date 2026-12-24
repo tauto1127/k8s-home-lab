@@ -167,6 +167,10 @@ fluxActivation:
       path: ./clusters/home/packages/nextcloud
       inventory:
         - apiVersion: v1
+          kind: ConfigMap
+          namespace: nextcloud
+          name: nextcloud-apache-tuning
+        - apiVersion: v1
           kind: Namespace
           namespace: ""
           name: nextcloud
@@ -308,6 +312,10 @@ fluxActivation:
       name: hindsight
       path: ./clusters/home/packages/hindsight
       inventory:
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: hindsight
+          name: hindsight-access-gateway
         - apiVersion: v1
           kind: Namespace
           namespace: ""
@@ -450,6 +458,10 @@ fluxActivation:
       name: mau-relay
       path: ./clusters/home/packages/mau-relay
       inventory:
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: mau-relay
+          name: mau-relay-config
         - apiVersion: v1
           kind: Namespace
           namespace: ""
@@ -464,6 +476,10 @@ fluxActivation:
       name: taskschuter-mcp
       path: ./clusters/home/packages/taskschuter-mcp
       inventory:
+        - apiVersion: external-secrets.io/v1
+          kind: ExternalSecret
+          namespace: taskschuter-mcp
+          name: taskschuter-mcp-config
         - apiVersion: v1
           kind: Namespace
           namespace: ""
