@@ -77,11 +77,9 @@ spec:
               mountPath: /etc/cloudflared/credentials
               readOnly: true
       volumes:
-        # External ConfigMap: relay.toml (authenticated loopback relay on 3340)
-        # and cloudflared.yml (private tunnel routing to http://127.0.0.1:3340).
         - name: config
-          configMap:
-            name: mau-relay-config
+          secret:
+            secretName: mau-relay-config
         # External Secret must supply credentials.json for the configured tunnel.
         - name: credentials
           secret:

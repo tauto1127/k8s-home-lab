@@ -4,3 +4,7 @@ namespace: hindsight
 resources:
   - deployment.yaml
   - service.yaml
+configMapGenerator:
+  - name: hindsight-access-gateway-code
+    files:
+      - gateway.cjs

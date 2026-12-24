@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: gateway
-          image: node:22-alpine
+          image: node:22-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402
           imagePullPolicy: IfNotPresent
           command: [node, /opt/gateway/gateway.cjs]
           securityContext:
@@ -37,7 +37,6 @@ spec:
               value: "8080"
             - name: HINDSIGHT_ORIGIN
               value: http://hindsight-api.hindsight.svc.cluster.local:8888
-            # Provision this Secret outside Git before replacing the live inline settings.
             - name: CF_ACCESS_AUD
               value: ""
               valueFrom:
@@ -86,5 +85,4 @@ spec:
       volumes:
         - name: source
           configMap:
-            # Externally generated; retain this revision for gateway.cjs.
-            name: hindsight-access-gateway-code-22m69fhf4t
+            name: hindsight-access-gateway-code
