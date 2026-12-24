@@ -165,8 +165,6 @@ yaml_files = tracked_yaml_files
 documents = {}
 
 yaml_files.each do |path|
-  next if path.match?(%r{\Aapps/memos/chart/templates/})
-
   if File.symlink?(path)
     failures << "#{path}: symlinked YAML is forbidden"
     next

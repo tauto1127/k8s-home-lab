@@ -28,18 +28,13 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 
 | パス | 分類 | 備考 |
 | --- | --- | --- |
-| `apps/dashboard/dashboard-ingress.yaml`, `dashboard-user-root.yaml`, `kustomization.yaml` | flux-candidate | DashboardのroutingとServiceAccount。 |
-| `apps/dashboard/crb-user-root.yaml` | migration-pending | `cluster-admin`を付与する。reconciliationの前にleast privilegeへ置き換える。 |
-| `apps/dashboard/helmfile.yaml` | migration-pending | Dashboard のみ手動管理。Kong と一括で適用しない。 |
-| `clusters/home/packages/kong/` | flux-managed | 既存の `kong/kong` release とプロキシ IP を維持。Webhook の鍵は既存 Secret を再利用する。Dashboard 内蔵 Kong は対象外。 |
+| `clusters/home/packages/kong/` | flux-managed | 既存の `kong/kong` release とプロキシ IP を維持。Webhook の鍵は既存 Secret を再利用する。 |
 | `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 |
 | `apps/audiobookshelf/` | flux-managed | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
 | `apps/mau-relay/`, `apps/taskschuter-mcp/` | flux-managed | アプリ設定は ExternalSecret で同期。トンネル認証などは下記の復元手順を参照。 |
 | `apps/jellyfin/jellyfin-pvc.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/jellyfin/pvc.yaml`。media claim と static PV。 |
 | `apps/jellyfin/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/jellyfin/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Jellyfin app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart `jellyfin` 3.2.0。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
-| `apps/memos/chart/**`, `apps/memos/helmfile.yaml` | migration-pending | local chartはCIでlintとrenderを行っている。正本はFlux HelmRelease。helmfileはReady後の別PRでarchiveする。 |
-| `clusters/home/packages/memos/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | Memos app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chartは`GitRepository/flux-system`の`./apps/memos/chart`。既存Helm releaseを`disableTakeOwnership: true`でadoptする。helmfile archiveはReady後の別PR。 |
 | `apps/n8n/test-pvc.yaml`, `kustomization.yaml` | flux-candidate | ファイル名に反して、Helm releaseが参照するliveのn8n PVC 3個を定義している。正本は `clusters/home/packages/n8n/pvc.yaml`。 |
 | `apps/n8n/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |
 | `clusters/home/packages/n8n/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | n8n app-active package。外側Kustomizationと内側HelmReleaseは両方`suspend: false`、`prune: false`。chart は OCI `8gears` `n8n` 1.0.7。既存 Helm release を `disableTakeOwnership: true` で adopt する。 |
@@ -50,7 +45,6 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `apps/wordpress/external-secret.yaml`, `wordpress-deployment.yaml`, `wordpress-pvc.yaml`, `kustomization.yaml` | flux-candidate | WordPress workloadの入力。現時点ではpackageからMySQLを意図的に除外している。 |
 | `apps/wordpress/mysql-deployment.yaml` | migration-pending | Gitで追跡していたroot passwordは削除済み。credentialをrotateして検証するまで、暫定的なExternalSecret参照をreconciliationしてはならない。 |
 | `clusters/home/packages/cert-manager/` | flux-managed | 既存の Helm release を管理する。6件の CRD は chart のテンプレートなので `values.crds.enabled: true` を維持する。旧 `middlewares/cert-manager/helmfile.yaml` を手動適用しない。 |
-| `middlewares/couchdb/*.yaml` | flux-candidate | workload、PVC、ConfigMap、ExternalSecret、package Kustomization。 |
 | `clusters/home/packages/eso-config/clustersecretstore.yaml` | migration-pending | `onepassword` ClusterSecretStoreのGit owner。ESO controllerのReadyを依存条件として有効化。`external-secrets/onepassword-sa-token`は手動作成でGitに取り込まない。 |
 | `middlewares/grafana/grafana-external-secrets.yaml`, `kustomization.yaml` | flux-candidate | 正本は `clusters/home/packages/grafana/external-secret.yaml`。secret materialは外部に保持する。 |
 | `middlewares/grafana/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。OTLP 名は live `gc-otlp-endpoint`。helmfile は Ready 後の別PRで archive する。 |
@@ -75,8 +69,7 @@ templateは`helm template`後にのみ検証し、raw Kubernetes YAMLとして�
 
 これらのKustomizationはCI用のrender packageであり、最終的なFlux reconciliation
 boundaryではない。後続の移行PRでは、controllerとCRDを依存するcustom resource
-から分離し、`dependsOn`とhealth checkで順序を表現する。Dashboardのcluster-admin
-bindingは意図的にpackageから除外している。
+から分離し、`dependsOn`とhealth checkで順序を表現する。
 
 ## 移行前のライブ差分とPR2のゲート
 

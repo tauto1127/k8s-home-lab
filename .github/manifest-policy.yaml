@@ -5,8 +5,6 @@ excludedManifests:
     reason: Bound test PVC; cleanup requires a separate storage decision.
 
 migrationPendingManifests:
-  - path: apps/dashboard/crb-user-root.yaml
-    reason: Existing cluster-admin binding; keep outside every reconciliation package until least-privilege replacement is approved.
   - path: apps/wordpress/mysql-deployment.yaml
     reason: Root credential now references ExternalSecret, but parity with the former literal is intentionally unverified; keep outside reconciliation until rotation.
 
@@ -16,10 +14,6 @@ floatingImages:
     reason: Pin only after the live image digest and server compatibility are verified.
 
 clusterAdminBindings:
-  - path: apps/dashboard/crb-user-root.yaml
-    name: root
-    sha256: 6dff5d11260bbe637189a8bf9b5fc9fe062d3dc3b9ead90ffab456012e7e997b
-    reason: Existing break-glass Dashboard access; replace with least privilege before Flux migration.
   - path: clusters/home/flux-system/gotk-components.yaml
     name: cluster-reconciler-flux-system
     sha256: c6e84495c3b611978d053adc40aca1e2a12af38f6e239c44a6b6c1224e01cab7
@@ -45,10 +39,6 @@ renderedClusterAdminBindings:
     reason: Official Flux v2.9.3 bootstrap RBAC; rendered roleRef and subjects are pinned independently from the bundle checksum.
 
 bootstrapManagedSources: []
-
-memosActivation:
-  stage: app-active
-  reason: Memos app activation adopts the existing Helm release after the outer Kustomization and Git chart contract were verified.
 
 newspicksToReaderActivation:
   stage: app-active
@@ -98,20 +88,6 @@ fluxActivation:
           kind: ClusterSecretStore
           namespace: ""
           name: onepassword
-    - apiVersion: kustomize.toolkit.fluxcd.io/v1
-      kind: Kustomization
-      namespace: flux-system
-      name: memos
-      path: ./clusters/home/packages/memos
-      inventory:
-        - apiVersion: v1
-          kind: Namespace
-          namespace: ""
-          name: memos
-        - apiVersion: helm.toolkit.fluxcd.io/v2
-          kind: HelmRelease
-          namespace: memos
-          name: memos
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
@@ -871,27 +847,6 @@ fluxActivation:
         bitwardenSdkServerEnabled: false
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
-      namespace: memos
-      name: memos
-      owner:
-        apiVersion: kustomize.toolkit.fluxcd.io/v1
-        kind: Kustomization
-        namespace: flux-system
-        name: memos
-      chart:
-        name: memos
-        version: 0.2.1
-        path: ./apps/memos/chart
-        filesSha256: af9f8c2cba848f4834b4a3fb4a5ddd122063f831f93a9a7c7edfc221f9a8f7e7
-        repository:
-          apiVersion: source.toolkit.fluxcd.io/v1
-          kind: GitRepository
-          namespace: flux-system
-          name: flux-system
-      safety:
-        activationStage: app-active
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
       namespace: n8n
       name: n8n
       owner:
@@ -1071,29 +1026,6 @@ remoteKustomizeResources:
     reason: Pin the Barman Cloud plugin manifest bytes used by Kustomize.
 
 renderedSecretExceptions:
-  - sourcePath: apps/dashboard/helmfile.yaml
-    namespace: default
-    kind: Secret
-    name: kubernetes-dashboard-csrf
-    allowedKeys:
-      - private.key
-    reason: The pinned Dashboard chart generates its CSRF signing key during Helm rendering; replace the retired chart before Flux migration.
-  - sourcePath: apps/dashboard/helmfile.yaml
-    namespace: kong
-    kind: Secret
-    name: kong-kong-validation-webhook-ca-keypair
-    allowedKeys:
-      - tls.crt
-      - tls.key
-    reason: The pinned Kong chart generates a CA keypair for its validation webhook during Helm rendering.
-  - sourcePath: apps/dashboard/helmfile.yaml
-    namespace: kong
-    kind: Secret
-    name: kong-kong-validation-webhook-keypair
-    allowedKeys:
-      - tls.crt
-      - tls.key
-    reason: The pinned Kong chart generates a serving keypair for its validation webhook during Helm rendering.
   - sourcePath: middlewares/grafana/helmfile.yaml
     namespace: grafana
     kind: Secret

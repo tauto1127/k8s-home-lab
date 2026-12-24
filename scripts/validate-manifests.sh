@@ -36,8 +36,6 @@ for kustomization in "${kustomizations[@]}"; do
   printf 'kustomize/%s\t%s\n' "${output_name}" "${kustomization}" >> "${render_root}/source-map.tsv"
 done
 
-helm lint apps/memos/chart
-
 while IFS= read -r helmfile_path; do
   output_name="${helmfile_path}.rendered.yaml"
   mkdir -p "${render_root}/helmfile/$(dirname "${output_name}")"
