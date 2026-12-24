@@ -1737,7 +1737,9 @@ def test_jellyfin_preparation_contract
   assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+\.\d+@sha256:[0-9a-f]{64}\z/), "Jellyfin image must be pinned by version and digest")
   assert(helm.dig("spec", "values", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.208", "Jellyfin MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "Jellyfin adopt flag drifted")
-  assert(helm.dig("spec", "values", "persistence", "media", "existingClaim") == "jellyfin-claim", "Jellyfin media claim drifted")
+  media_volume = Array(helm.dig("spec", "values", "volumes")).find { |volume| volume["name"] == "media-nextcloud" }
+  assert(media_volume&.dig("persistentVolumeClaim", "claimName") == "jellyfin-media", "Jellyfin media claim drifted")
+  assert(helm.dig("spec", "values", "volumeMounts") == [{"name" => "media-nextcloud", "mountPath" => "/media/nextcloud"}], "Jellyfin media must keep its library paths")
   assert(helm.dig("spec", "values", "persistence", "config", "existingClaim") == "jellyfin-config-local", "Jellyfin config must use the worker-local claim")
   assert(helm.dig("spec", "values", "deploymentStrategy", "type") == "Recreate", "Jellyfin must stop the old SQLite writer before starting a new pod")
   init = Array(helm.dig("spec", "values", "extraInitContainers")).find { |container| container["name"] == "migrate-config-from-nfs" }
@@ -1760,10 +1762,10 @@ def test_jellyfin_preparation_contract
   assert(identities == [
     "v1/Namespace//jellyfin",
     "v1/PersistentVolume//jellyfin-config-local-pv",
-    "v1/PersistentVolume//jellyfin-pv",
-    "v1/PersistentVolumeClaim/jellyfin/jellyfin-claim",
+    "v1/PersistentVolume//jellyfin-media-pv",
     "v1/PersistentVolumeClaim/jellyfin/jellyfin-config-backup",
     "v1/PersistentVolumeClaim/jellyfin/jellyfin-config-local",
+    "v1/PersistentVolumeClaim/jellyfin/jellyfin-media",
     "batch/v1/CronJob/jellyfin/jellyfin-config-backup",
     "helm.toolkit.fluxcd.io/v2/HelmRelease/jellyfin/jellyfin",
     "source.toolkit.fluxcd.io/v1/HelmRepository/flux-system/jellyfin"

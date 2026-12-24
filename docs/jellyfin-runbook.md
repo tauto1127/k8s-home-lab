@@ -13,7 +13,7 @@ merge すると Flux が既存 Helm release を adopt し、Helm reconcile が�
 - Image: `docker.io/jellyfin/jellyfin:10.11.11@sha256:0b901391a662862eddb5dc55d244d7883cbb6236ef5b9a6ea82abc78a89819f0`（ライブ imageID。chart appVersion は `10.11.8` だが稼働 tag は `10.11.11`）
 - Service: LoadBalancer `192.168.11.208`、annotation `metallb.universe.tf/loadBalancerIPs`
 - Ingress: disabled
-- PVC: `jellyfin-claim` → static PV `jellyfin-pv`（NFS `192.168.11.9:/mnt/md0`、6Gi、RWX）
+- PVC: `jellyfin-media` → static PV `jellyfin-media-pv`（NFS `192.168.11.9:/mnt/md0/nextcloud`、6Gi、RWX）。Pod の `/media/nextcloud` にマウントする
 - PVC: `jellyfin-config` は Helm が作る（nfs-client、5Gi、RWO）。Git には置かない
 - Secret / ExternalSecret: なし
 - Deployment: `jellyfin` Ready 1/1

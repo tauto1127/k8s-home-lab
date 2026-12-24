@@ -53,14 +53,22 @@ spec:
         # jellyfin-config is no longer rendered and stays because of resource-policy: keep.
         existingClaim: jellyfin-config-local
       media:
-        enabled: true
-        existingClaim: jellyfin-claim
+        # The chart always mounts "media" at /media; leave it as an empty dir and
+        # mount only the Nextcloud tree below it, so the rest of md0 stays invisible.
+        enabled: false
     # One-time copy of /config from the old NFS PVC. Remove after the cutover is verified.
     volumes:
       - name: nfs-config
         persistentVolumeClaim:
           claimName: jellyfin-config
           readOnly: true
+      - name: media-nextcloud
+        persistentVolumeClaim:
+          claimName: jellyfin-media
+    volumeMounts:
+      # Read-write: some libraries save metadata and subtitles next to the media.
+      - name: media-nextcloud
+        mountPath: /media/nextcloud
     extraInitContainers:
       - name: migrate-config-from-nfs
         image: "docker.io/jellyfin/jellyfin:10.11.11@sha256:0b901391a662862eddb5dc55d244d7883cbb6236ef5b9a6ea82abc78a89819f0"

@@ -643,7 +643,7 @@ fluxActivation:
         - apiVersion: v1
           kind: PersistentVolume
           namespace: ""
-          name: jellyfin-pv
+          name: jellyfin-media-pv
         - apiVersion: v1
           kind: PersistentVolume
           namespace: ""
@@ -651,7 +651,7 @@ fluxActivation:
         - apiVersion: v1
           kind: PersistentVolumeClaim
           namespace: jellyfin
-          name: jellyfin-claim
+          name: jellyfin-media
         - apiVersion: v1
           kind: PersistentVolumeClaim
           namespace: jellyfin
