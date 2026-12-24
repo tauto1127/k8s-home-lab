@@ -8,7 +8,6 @@
   "automergeStrategy": "squash",
   "ignorePaths": [
     "apps/jellyfin/helmfile.yaml",
-    "apps/memos/helmfile.yaml",
     "apps/n8n/helmfile.yaml",
     "apps/nextcloud/helmfile.yaml",
     "middlewares/grafana/helmfile.yaml"
@@ -20,14 +19,6 @@
     "managerFilePatterns": ["/^(apps|middlewares|clusters/home/packages)/.+\\.yaml$/"]
   },
   "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Memos sets only image.tag in the HelmRelease; the chart owns the repository.",
-      "managerFilePatterns": ["/^clusters/home/packages/memos/helmrelease\\.yaml$/"],
-      "matchStrings": ["\\n    image:\\n      tag: \"?(?<currentValue>[^\\s\"@]+)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"],
-      "depNameTemplate": "ghcr.io/usememos/memos",
-      "datasourceTemplate": "docker"
-    },
     {
       "customType": "regex",
       "description": "Keep the Nextcloud image.tag in step with the init container image in the same file.",

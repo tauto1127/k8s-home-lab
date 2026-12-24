@@ -2,8 +2,6 @@
 .env
 .env.*
 !.env.example
-apps/dashboard/token
-apps/dashboard/tmp
 
 # Local render output.
 .rendered/

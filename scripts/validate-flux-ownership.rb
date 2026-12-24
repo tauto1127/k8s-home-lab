@@ -24,7 +24,6 @@ BLOCKED_ACTIVATION_OBJECTS = Set.new([
   "v1/Namespace//nextcloud",
   "helm.toolkit.fluxcd.io/v2/HelmRelease/nextcloud/nextcloud"
 ]).freeze
-MEMOS_PACKAGE_PATH = "./clusters/home/packages/memos"
 N8N_PACKAGE_PATH = "./clusters/home/packages/n8n"
 JELLYFIN_PACKAGE_PATH = "./clusters/home/packages/jellyfin"
 GRAFANA_PACKAGE_PATH = "./clusters/home/packages/grafana"
@@ -526,7 +525,6 @@ def validate_activation_phase_contract!(activation, failures)
         pair = [entry["namespace"], entry["name"]]
         if key == "activeKustomizations"
           [
-            ["flux-system", "memos"],
             ["flux-system", "n8n"],
             ["flux-system", "jellyfin"],
             ["flux-system", "grafana"],
@@ -547,7 +545,6 @@ def validate_activation_phase_contract!(activation, failures)
           ].include?(pair)
         else
           [
-            ["memos", "memos"],
             ["n8n", "n8n"],
             ["jellyfin", "jellyfin"],
             ["nfs-provisioner", "nfs-subdir-external-provisioner"],
@@ -570,43 +567,6 @@ end
 def validate_active_cluster_secret_store!(document, identity, contract, failures)
   unless document["spec"] == contract["spec"]
     failures << "active ClusterSecretStore #{identity}: spec must exactly match the reviewed ESO config"
-  end
-end
-
-def validate_memos_stage_state!(stage, outer, inner, active_kustomizations, active_helm_releases, failures)
-  allowed_stages = %w[preparation config-active app-active]
-  unless allowed_stages.include?(stage)
-    failures << "Memos activation stage is not recognized: #{stage}"
-    return
-  end
-  unless outer.is_a?(Hash) && inner.is_a?(Hash)
-    failures << "Memos activation state requires both outer Kustomization and inner HelmRelease"
-    return
-  end
-
-  outer_id = "kustomize.toolkit.fluxcd.io/v1/Kustomization/flux-system/memos"
-  inner_id = "helm.toolkit.fluxcd.io/v2/HelmRelease/memos/memos"
-  outer_suspend = outer.dig("spec", "suspend")
-  inner_suspend = inner.dig("spec", "suspend")
-  outer_marker = outer.dig("metadata", "annotations", ACTIVATION_BLOCKED)
-  inner_marker = inner.dig("metadata", "annotations", ACTIVATION_BLOCKED)
-  outer_blocked = stage == "preparation"
-  inner_blocked = stage != "app-active"
-
-  failures << "Memos outer Kustomization path must be #{MEMOS_PACKAGE_PATH}" unless outer.dig("spec", "path") == MEMOS_PACKAGE_PATH
-  failures << "Memos outer Kustomization prune must remain false" unless outer.dig("spec", "prune") == false
-  failures << "Memos outer Kustomization suspend state does not match stage #{stage}" unless outer_suspend == outer_blocked
-  failures << "Memos inner HelmRelease suspend state does not match stage #{stage}" unless inner_suspend == inner_blocked
-  failures << "Memos outer Kustomization activation marker does not match stage #{stage}" unless (outer_marker == ACTIVATION_BLOCKED_VALUE) == outer_blocked
-  failures << "Memos inner HelmRelease activation marker does not match stage #{stage}" unless (inner_marker == ACTIVATION_BLOCKED_VALUE) == inner_blocked
-  failures << "Memos stage #{stage} must not activate an inner HelmRelease under a suspended outer Kustomization" if outer_suspend == true && inner_suspend == false
-
-  if stage == "preparation"
-    failures << "Memos preparation must not be in active Kustomization ownership policy" if active_kustomizations.key?(outer_id)
-    failures << "Memos preparation must not be in active HelmRelease ownership policy" if active_helm_releases.key?(inner_id)
-  else
-    failures << "Memos stage #{stage} requires active Kustomization ownership policy" unless active_kustomizations.key?(outer_id)
-    failures << "Memos stage #{stage} requires active HelmRelease ownership policy" unless active_helm_releases.key?(inner_id)
   end
 end
 
@@ -929,7 +889,7 @@ def validate_activation_chart_policy!(policy, identity, failures, artifact_cache
   }
 end
 
-def validate_active_helm_release_safety(document, identity, contract, failures, memos_stage: nil, n8n_stage: nil, jellyfin_stage: nil, grafana_stage: nil)
+def validate_active_helm_release_safety(document, identity, contract, failures, n8n_stage: nil, jellyfin_stage: nil, grafana_stage: nil)
   spec = document["spec"]
   unless spec.is_a?(Hash)
     failures << "active HelmRelease #{identity}: spec must be a mapping"
@@ -945,9 +905,6 @@ def validate_active_helm_release_safety(document, identity, contract, failures, 
     failures << "active HelmRelease #{identity}: spec.#{field} must be #{expected}" unless spec[field] == expected
   end
   config_bypass = contract["activationStage"] == "config-active" && spec["suspend"] == true
-  if identity == "helm.toolkit.fluxcd.io/v2/HelmRelease/memos/memos"
-    config_bypass &&= memos_stage == "config-active"
-  end
   if identity == "helm.toolkit.fluxcd.io/v2/HelmRelease/n8n/n8n"
     config_bypass &&= n8n_stage == "config-active"
   end
@@ -1520,8 +1477,6 @@ active_kustomization_policies.each do |identity, entry|
   end
 end
 
-memos_activation = policy["memosActivation"]
-memos_activation_stage = memos_activation.is_a?(Hash) ? memos_activation["stage"] : nil
 n8n_activation = policy["n8nActivation"]
 n8n_activation_stage = n8n_activation.is_a?(Hash) ? n8n_activation["stage"] : nil
 jellyfin_activation = policy["jellyfinActivation"]
@@ -1529,11 +1484,6 @@ jellyfin_activation_stage = jellyfin_activation.is_a?(Hash) ? jellyfin_activatio
 grafana_activation = policy["grafanaActivation"]
 grafana_activation_stage = grafana_activation.is_a?(Hash) ? grafana_activation["stage"] : nil
 config_active_release = lambda do |identity|
-  (
-    identity == "helm.toolkit.fluxcd.io/v2/HelmRelease/memos/memos" &&
-      memos_activation_stage == "config-active" &&
-      active_helm_release_contracts.dig(identity, "activationStage") == "config-active"
-  ) ||
     (
       identity == "helm.toolkit.fluxcd.io/v2/HelmRelease/n8n/n8n" &&
         n8n_activation_stage == "config-active" &&
@@ -1561,16 +1511,6 @@ actual_active_kustomization_owners.each do |owner|
     if (blocked || document.dig("metadata", "annotations", ACTIVATION_BLOCKED) == ACTIVATION_BLOCKED_VALUE) && !config_active_exception
       failures << "active Flux Kustomization #{owner} renders a blocked Nextcloud object: #{object_id}"
     end
-  end
-end
-
-if memos_activation
-  unless memos_activation.is_a?(Hash) && memos_activation["stage"].is_a?(String) && !memos_activation["stage"].empty? && memos_activation["reason"].to_s.strip != ""
-    failures << "memosActivation must declare a stage and reason"
-  else
-    memos_outer = declared_flux_resources["kustomize.toolkit.fluxcd.io/v1/Kustomization/flux-system/memos"]
-    memos_inner = rendered_documents["helm.toolkit.fluxcd.io/v2/HelmRelease/memos/memos"]
-    validate_memos_stage_state!(memos_activation["stage"], memos_outer, memos_inner, active_kustomization_policies, active_helm_release_policies, failures)
   end
 end
 
@@ -1606,23 +1546,6 @@ end
 
 # Config activation removes markers from configuration resources while retaining the
 # deliberate blocked marker on the suspended inner HelmRelease.
-memos_package_owner = namespaced_identity("Kustomization", "flux-system", "memos")
-if memos_activation_stage && Array(package_objects[memos_package_owner]).any?
-  Array(package_objects[memos_package_owner]).each do |path, document|
-    next unless document.is_a?(Hash)
-    identity = required_identity(document, path.to_s)
-    annotations = document.dig("metadata", "annotations") || {}
-    labels = document.dig("metadata", "labels") || {}
-    marked = annotations[ACTIVATION_BLOCKED] == ACTIVATION_BLOCKED_VALUE || labels[ACTIVATION_BLOCKED] == ACTIVATION_BLOCKED_VALUE
-    allowed_inner = identity == "helm.toolkit.fluxcd.io/v2/HelmRelease/memos/memos" && memos_activation_stage != "app-active"
-    allowed_namespace = identity == "v1/Namespace//memos" && memos_activation_stage == "preparation"
-    failures << "Memos stage #{memos_activation_stage}: unexpected activation-blocked marker on #{identity}" if marked && !allowed_inner && !allowed_namespace
-    if memos_activation_stage != "preparation" && identity == "v1/Namespace//memos" && marked
-      failures << "Memos stage #{memos_activation_stage}: Namespace/memos activation markers must be removed"
-    end
-  end
-end
-
 n8n_package_owner = namespaced_identity("Kustomization", "flux-system", "n8n")
 if n8n_activation_stage && Array(package_objects[n8n_package_owner]).any?
   Array(package_objects[n8n_package_owner]).each do |path, document|
@@ -1689,7 +1612,7 @@ package_objects.each do |_owner, entries|
       unless doc.dig("spec", "suspend") == false || (suspended_config_stage && config_active_release.call(id))
         failures << "approved active HelmRelease #{id}: suspend must be false"
       end
-      validate_active_helm_release_safety(doc, id, contract, failures, memos_stage: memos_activation_stage, n8n_stage: n8n_activation_stage, jellyfin_stage: jellyfin_activation_stage, grafana_stage: grafana_activation_stage)
+      validate_active_helm_release_safety(doc, id, contract, failures, n8n_stage: n8n_activation_stage, jellyfin_stage: jellyfin_activation_stage, grafana_stage: grafana_activation_stage)
       chart_spec = doc.dig("spec", "chart", "spec")
       unless chart_spec.is_a?(Hash) && chart_spec["chart"] == contract["chartName"]
         failures << "active HelmRelease #{id}: chart name must be #{contract['chartName']}"
