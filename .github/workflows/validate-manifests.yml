@@ -27,7 +27,7 @@ jobs:
       - name: Install pinned validation tools
         uses: aquaproj/aqua-installer@96a9bc20066c5bf5e275b41019cfc165b25f4e2e # v4.0.5
         with:
-          aqua_version: v2.62.3
+          aqua_version: v2.66.7
 
       - name: Resolve tool checksums
         run: aqua install
