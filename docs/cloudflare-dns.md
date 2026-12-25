@@ -15,8 +15,8 @@ The **Cloudflare dashboard** is still the source of truth for DNS records, Tunne
 ingress, Access applications and WAF rules.
 
 The private repository `tauto1127/tofu-house` holds an OpenTofu import of DNS,
-remotely managed tunnel ingress and Access (`cloudflare/*.tf`). It has no state
-and no write token yet, so editing those files changes nothing, and dashboard
+remotely managed tunnel ingress and Access (`cloudflare/*.tf`). Its state is in R2, but it
+has no write token yet, so editing those files changes nothing, and dashboard
 changes are not reflected there automatically. WAF rules are not imported. Its
 README lists the remaining steps. This public repo holds no Cloudflare
 configuration for them.
