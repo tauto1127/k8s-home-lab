@@ -75,4 +75,4 @@ spec:
       volumes:
         - name: database-claim0
           persistentVolumeClaim:
-            claimName: database-claim0
+            claimName: database-ssd
