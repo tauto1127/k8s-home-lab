@@ -1,69 +1,70 @@
 # Cloudflare DNS / Tunnel / Access
 
-Last verified: 2026-12-01 (live `dig` + repo inspection)
+Last verified: 2026-12-25 (Cloudflare API import + read-only inspection of the connector)
 
-Zone: `takutk.com`
-Authoritative NS: `ivan.ns.cloudflare.com`, `rita.ns.cloudflare.com`
+Zones: `takutk.com`, `takutk.shop`
+Authoritative NS for `takutk.com`: `ivan.ns.cloudflare.com`, `rita.ns.cloudflare.com`
 
-DNS records, Tunnel ingress, Access applications, and WAF rules live in the
-Cloudflare dashboard. This repo has **no Terraform / external-dns / zone API
-config**; changing DNS is a dashboard or API operation, not a Git operation.
-MyDNS is retired and has no NS delegation left under `takutk.com`.
-
-This page is orientation and a cleanup list, not a copy of the zone. Re-run the
-verification commands before trusting a row.
+This page is orientation and a cleanup list, not a copy of the zone. Hostnames,
+origins and Access rules are not listed here; read them from the dashboard or
+from the import described below.
 
 ## Source of truth
 
+The **Cloudflare dashboard** is still the source of truth for DNS records, Tunnel
+ingress, Access applications and WAF rules.
+
+The private repository `tauto1127/tofu-house` holds an OpenTofu import of DNS,
+remotely managed tunnel ingress and Access (`cloudflare/*.tf`). It has no state
+and no write token yet, so editing those files changes nothing, and dashboard
+changes are not reflected there automatically. WAF rules are not imported. Its
+README lists the remaining steps. This public repo holds no Cloudflare
+configuration for them.
+
 | Thing | Location |
 |---|---|
-| DNS zone | Cloudflare dashboard |
-| Home Tunnel `jitaku` ingress | Cloudflare dashboard (remote-managed) |
-| Access apps / policies | Cloudflare dashboard, team `takuto.cloudflareaccess.com` |
+| DNS, ingress, Access, WAF | Cloudflare dashboard, team `takuto.cloudflareaccess.com` |
+| Imported copy (not applied) | `tauto1127/tofu-house` `cloudflare/` |
+| Connector and DDNS host files | `tauto1127/tofu-house` `lxc/cloudflare-gate/` |
 | Access CLI tokens | `~/.cloudflared/` (not in repo) |
 
 ## Tunnels
 
-| Name | UUID | Connector | Notes |
+| Name | UUID | Managed | Connector |
 |---|---|---|---|
-| `jitaku` | `5ded1678-b238-4cd4-8b3f-486a97d6774f` | `pve` `192.168.11.9`, `cloudflared tunnel run --token` | Main home ingress. Remotely managed; no `/etc/cloudflared`. |
-| `mcp` | `1685816f-…` | k8s `taskschuter-mcp-cloudflared` | MCP-only. |
-| `gcp` | `7192765d-…` | GCP side | Per `rdc-controlled-access` handoff. |
+| `jitaku` | `5ded1678-b238-4cd4-8b3f-486a97d6774f` | dashboard | Proxmox LXC 131 `cloudflare-gate` |
+| `gcp` | `7192765d-…` | dashboard | GCP side |
+| `sakura` | `72b4d1fa-…` | dashboard | research host |
+| `taskschuter-mcp` | `1685816f-…` | local config | k8s `taskschuter-mcp-cloudflared` |
+| `mau-relay` | `e10a6603-…` | local config | k8s `apps/mau-relay/` (sidecar) |
 
-Do not create a second home tunnel. `cloudflared` is installed locally on the
-k8s workstation but is not running there; the connector is `pve`.
+`jitaku` is the main home ingress, for Kubernetes and non-Kubernetes origins.
+Do not create a second home tunnel.
 
-## Hostnames
+### `cloudflare-gate` (LXC 131)
 
-Live check: proxied names resolve to `104.21.40.119` / `172.67.151.17`;
-CNAME-flattened names resolve to the home IP `114.186.120.91`.
+- Reach it through `pve`: `ssh root@192.168.11.9`, then `pct exec 131 -- <cmd>`.
+- `cloudflared.service` runs `tunnel run`; ingress is delivered by Cloudflare and
+  there is no `config.yml` on the host.
+- `cloudflare-ddns.timer` keeps `home.takutk.com` on the home IPv4 every two
+  minutes. Names that CNAME to it depend on this timer.
+- It has no scheduled backup by choice; rebuild it from
+  `tofu-house` `lxc/cloudflare-gate/`.
 
-| Hostname | Cloudflare side | Origin / notes |
-|---|---|---|
-| `takutk.com` | NS only, no A record | — |
-| `www.takutk.com` | Proxied | Origin undocumented |
-| `home.takutk.com` | A `114.186.120.91`, TTL ~60 | Dynamic home IP target; verify the updater before changing DNS |
-| `s3.takutk.com` | Proxied | MinIO / S3 path-style endpoint used by Nextcloud |
-| `minio.s3.takutk.com` | CNAME `home.takutk.com` | Public asset URLs; keep working during any MinIO/RustFS cutover |
-| `nc.takutk.com` | CNAME `home.takutk.com` | CT100 Nginx `192.168.11.15` → Nextcloud |
-| `rt.takutk.com` | CNAME `home.takutk.com` | Research host `rt` (SSH port 7000) |
-| `rsshub.takutk.com` | Proxied → `jitaku` | Kong `192.168.11.211:80` → RSSHub; `ACCESS_KEY`, not Access (RSS readers cannot pass the login) |
-| `hermes.takutk.com` | Proxied → `jitaku` | Hermes Web UI; Cloudflare Access |
-| `playground.takutk.com` | Proxied → `jitaku` | SSH to an old IP; public HTTP is 502. Do not hijack |
-| `rdc.takutk.com` | Proxied → `jitaku` | `192.168.11.163:1337` (OliveTin); Access app `rdc`, policy `main-root` |
-| `hindsight-api.takutk.com` | Proxied → `jitaku` | `192.168.11.202:8888`; Bearer API key, not Access |
-| `hindsight-mcp.takutk.com` | Proxied → `jitaku` | `192.168.11.204:8080` access-gateway; Access app `Hindsight MCP - staging` |
-| `mc-wiki.takutk.com` | Proxied → `jitaku` | CT107 `192.168.11.158:8081` DokuWiki; public, `noindex` |
-| `sakura-research.takutk.com` | Proxied | Access app; CLI token in `~/.cloudflared/` |
-| `blog.takutk.com` | Proxied | Retired 2026-10-03, WordPress scaled to 0. DNS remains → cleanup candidate |
-| `couchdb.takutk.com` | CNAME `home.takutk.com` | CouchDB removed 2026-10-15; DNS remains → cleanup candidate |
+## Constraints to keep
+
+| Hostname | Constraint |
+|---|---|
+| `rsshub.takutk.com` | Protected by `ACCESS_KEY`, not Access: RSS readers cannot pass the login |
+| `hindsight-api.takutk.com` | Protected by the Bearer API key, not Access |
+| `mc-wiki.takutk.com` | Intentionally public, `noindex` |
+| `minio.s3.takutk.com` | CNAME `home.takutk.com`; public asset URLs, keep working during any MinIO/RustFS cutover |
 
 ## Access
 
 - Team / login host: `takuto.cloudflareaccess.com`
 - Reuse the reusable policy `main-root` for owner-only apps.
 - Do not create a second Access team.
-- Apps documented here: `rdc`, `Hindsight MCP - staging`, `hermes`, `sakura-research`.
 
 ## Change procedure
 
@@ -81,18 +82,14 @@ CNAME-flattened names resolve to the home IP `114.186.120.91`.
 
 ## MyDNS retirement
 
-- No NS delegation for `s3`, `home`, or `couchdb`.
-- No current repo or `llm-context` reference to `kawauchi.homeip.mydns.jp`
-  (the old MyDNS host still resolves to `153.127.68.70`).
-- Before cancelling, confirm what updates `home.takutk.com` (TTL ~60 suggests a
-  router or DDNS client). If that updater uses MyDNS, migrate it to the
-  Cloudflare API first.
+`home.takutk.com` moved from MyDNS to the DDNS timer on LXC 131 (2026-11-15).
+Before cancelling MyDNS, stop the old updaters (router, VM 105) and watch for at
+least a day.
 
 ## Open cleanup
 
 - `hindsight.takutk.com` DNS after the OAuth Worker removal on 2026-12-25; it returns 522.
-- `blog.takutk.com` DNS after WordPress retirement.
+- `blog.takutk.com` DNS and tunnel rule after WordPress retirement.
 - `couchdb.takutk.com` DNS after CouchDB removal.
-- `playground.takutk.com` points at an old IP and returns 502.
-- `wiki/pages/k8s-home-lab.md` still says a Cloudflare NS delegation needs
-  cleanup; live DNS shows none, so that note is stale.
+- `nc.takutk.com` has a `jitaku` ingress rule, but its DNS is a direct CNAME to
+  `home.takutk.com`, so the rule is unused.
