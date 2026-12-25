@@ -29,7 +29,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | パス | 分類 | 備考 |
 | --- | --- | --- |
 | `clusters/home/packages/kong/` | flux-managed | 既存の `kong/kong` release とプロキシ IP を維持。Webhook の鍵は既存 Secret を再利用する。 |
-| `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 |
+| `apps/immich/*.yaml`, `clusters/home/packages/immich/` | flux-managed | パッケージは既存のアプリ定義を直接参照する。ESO に依存し、静的 PV 3件は Retain、`prune`・`force` は無効。ML の `release` タグは再起動を伴うため別途固定する。 Postgres は `ssd` の `database-ssd` を使う（`database-pv` は移行前のデータで、戻り先として残す）。 |
 | `apps/audiobookshelf/` | flux-managed | 設定は `k8s-worker-node-2` のローカルディスク、ライブラリは NFS。どちらも静的 PV で Retain。 |
 | `apps/mau-relay/`, `apps/taskschuter-mcp/` | flux-managed | アプリ設定は ExternalSecret で同期。トンネル認証などは下記の復元手順を参照。 |
 | `apps/jellyfin/helmfile.yaml` | migration-pending | 正本は Flux HelmRelease。helmfile は Ready 後の別PRで archive する。 |

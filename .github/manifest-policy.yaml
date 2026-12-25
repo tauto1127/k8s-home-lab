@@ -537,6 +537,10 @@ fluxActivation:
         - apiVersion: v1
           kind: PersistentVolumeClaim
           namespace: immich
+          name: database-ssd
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: immich
           name: immich-server-claim0
         - apiVersion: v1
           kind: PersistentVolumeClaim

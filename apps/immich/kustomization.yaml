@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - database-claim0-persistentvolumeclaim.yaml
   - database-deployment.yaml
+  - database-ssd-persistentvolumeclaim.yaml
   - env-configmap.yaml
   - external-secret.yaml
   - immich-machine-learning-deployment.yaml
