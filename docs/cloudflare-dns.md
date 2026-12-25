@@ -20,8 +20,6 @@ verification commands before trusting a row.
 | DNS zone | Cloudflare dashboard |
 | Home Tunnel `jitaku` ingress | Cloudflare dashboard (remote-managed) |
 | Access apps / policies | Cloudflare dashboard, team `takuto.cloudflareaccess.com` |
-| OAuth Worker source + route | `apps/hindsight/oauth-proxy/wrangler.toml` |
-| Worker deploy / verify | `apps/hindsight/deploy-cloudflare.sh`, `apps/hindsight/verify-cloudflare.sh` |
 | Access CLI tokens | `~/.cloudflared/` (not in repo) |
 
 ## Tunnels
@@ -53,8 +51,6 @@ CNAME-flattened names resolve to the home IP `114.186.120.91`.
 | `hermes.takutk.com` | Proxied → `jitaku` | Hermes Web UI; Cloudflare Access |
 | `playground.takutk.com` | Proxied → `jitaku` | SSH to an old IP; public HTTP is 502. Do not hijack |
 | `rdc.takutk.com` | Proxied → `jitaku` | `192.168.11.163:1337` (OliveTin); Access app `rdc`, policy `main-root` |
-| `hindsight.takutk.com` | Cloudflare Worker | Route in `wrangler.toml`; OAuth proxy in front of `hindsight-origin` |
-| `hindsight-origin.takutk.com` | Proxied → `jitaku` | `hindsight-api.hindsight.svc.cluster.local:8888`; WAF blocks requests without `X-Proxy-Secret` (anonymous must be 403) |
 | `hindsight-api.takutk.com` | Proxied → `jitaku` | `192.168.11.202:8888`; Bearer API key, not Access |
 | `hindsight-mcp.takutk.com` | Proxied → `jitaku` | `192.168.11.204:8080` access-gateway; Access app `Hindsight MCP - staging` |
 | `mc-wiki.takutk.com` | Proxied → `jitaku` | CT107 `192.168.11.158:8081` DokuWiki; public, `noindex` |
@@ -68,8 +64,6 @@ CNAME-flattened names resolve to the home IP `114.186.120.91`.
 - Reuse the reusable policy `main-root` for owner-only apps.
 - Do not create a second Access team.
 - Apps documented here: `rdc`, `Hindsight MCP - staging`, `hermes`, `sakura-research`.
-- Worker secrets (`SESSION_SECRET`, `PROXY_SECRET`, `HINDSIGHT_API_TOKEN`,
-  `ALLOWED_EMAIL`) are set in Cloudflare, not in this repo.
 
 ## Change procedure
 
@@ -82,17 +76,7 @@ CNAME-flattened names resolve to the home IP `114.186.120.91`.
    dig +short A <host>.takutk.com
    ```
 
-3. For the Hindsight Worker, publish only through the gated script:
-
-   ```bash
-   bash apps/hindsight/deploy-cloudflare.sh
-   bash apps/hindsight/verify-cloudflare.sh
-   ```
-
-   `deploy-cloudflare.sh` refuses to deploy unless the private origin returns
-   403 to an anonymous request.
-
-4. For subdomain delegation: there is none today. If one is added later,
+3. For subdomain delegation: there is none today. If one is added later,
    record it here with its NS targets.
 
 ## MyDNS retirement
@@ -106,6 +90,7 @@ CNAME-flattened names resolve to the home IP `114.186.120.91`.
 
 ## Open cleanup
 
+- `hindsight.takutk.com` DNS after the OAuth Worker removal on 2026-12-25; it returns 522.
 - `blog.takutk.com` DNS after WordPress retirement.
 - `couchdb.takutk.com` DNS after CouchDB removal.
 - `playground.takutk.com` points at an old IP and returns 502.
