@@ -98,7 +98,6 @@ Secret 本体や private overlay は公開リポジトリに含めない。mau-r
 | `apps/taskschuter-mcp/` | `taskschuter-mcp-ghcr`、`taskschuter-mcp-runtime`、`taskschuter-mcp-tunnel` Secret が必要。設定は ESO の `taskschuter-mcp-config` Secret から読み込む。 |
 | `apps/hindsight/runtime/` | `hindsight` namespace、ESO と `onepassword`、`nfs-client` が必要。既存の OAuth PVC とその内容を保持する。 |
 | `apps/hindsight/database/` | 共有の `my-pgsql-cluster` と `onepassword` が必要。`apps/hindsight/runtime/` より先に適用する。既存 DB は `retain`。 |
-| `apps/hindsight/oauth-proxy/` | Cloudflare Worker。Worker の secret 4件（`SESSION_SECRET`、`PROXY_SECRET`、`HINDSIGHT_API_TOKEN`、`ALLOWED_EMAIL`）は Cloudflare 側で設定する。 |
 | `apps/hindsight/access-gateway/` | Cloudflare 設定は ESO の `hindsight-access-gateway` Secret を参照。`gateway.cjs` を変更するときは生成される ConfigMap 名を `.github/manifest-policy.yaml` の inventory に反映する。 |
 
 ## generated resource

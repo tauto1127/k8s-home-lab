@@ -43,7 +43,6 @@ personal memory to the whole LAN.
 | `apps/hindsight/runtime/` | ExternalSecret `hindsight-runtime`, OAuth PVC | Flux |
 | `apps/hindsight/access-gateway/` | MCP gateway Deployment, Service and code | Flux |
 | `apps/hindsight/database/` | CNPG role, database and `hindsight-role-auth` ExternalSecret | Manual |
-| `apps/hindsight/oauth-proxy/` | Legacy OAuth Worker | `deploy-cloudflare.sh` |
 
 `kubectl` and `helm` run on the controller, `takuto1127@192.168.11.28`.
 
@@ -145,8 +144,7 @@ kubectl -n hindsight rollout restart deployment/hindsight-api \
   deployment/hindsight-control-plane deployment/hindsight-access-gateway
 ```
 
-Rotating `hindsight-api-auth-key` also requires updating Hermes, Oh My Pi and the
-legacy Worker.
+Rotating `hindsight-api-auth-key` also requires updating Hermes and Oh My Pi.
 
 Each indexed LLM provider needs its own key. The fallback reads
 `HINDSIGHT_API_LLM_1_API_KEY`, not the primary key.
@@ -224,13 +222,6 @@ The user services `hindsight-research-proxy` and `hindsight-research-tunnel` on
 `playground` were stopped and disabled on purpose on 2026-12-23. Do not restart
 them as part of incident recovery.
 
-### Legacy OAuth Worker
-
-`hindsight.takutk.com` and `hindsight-origin.takutk.com` still respond, but the
-current ChatGPT path does not use them. They were kept as a fallback until ChatGPT
-worked through `hindsight-mcp.takutk.com`, so they are now candidates for removal.
-Check that no other client uses them first.
-
 ## Health checks
 
 ```bash
@@ -245,10 +236,9 @@ curl -s -o /dev/null -w '%{http_code}\n' <url>
 | `https://hindsight-mcp.takutk.com/mcp` | 401 |
 | `https://hindsight-mcp.takutk.com/mcp/research/` | 401 |
 | `https://hindsight-ui.takutk.com/` | 302 |
-| `https://hindsight-origin.takutk.com/health` | 403 |
 | `http://192.168.11.204:8080/healthz` | 200 |
 
-A 200 from a URL that should return 401, 302 or 403 means personal memory may be
+A 200 from a URL that should return 401 or 302 means personal memory may be
 exposed. Remove its tunnel route first, then investigate.
 
 ## Troubleshooting
