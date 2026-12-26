@@ -1,12 +1,6 @@
-excludedManifests:
-  - path: pv/storageTest.yaml
-    reason: Diagnostic Pod; not part of production reconciliation.
-  - path: pv/test-pvc.yaml
-    reason: Bound test PVC; cleanup requires a separate storage decision.
+excludedManifests: []
 
-migrationPendingManifests:
-  - path: apps/wordpress/mysql-deployment.yaml
-    reason: Root credential now references ExternalSecret, but parity with the former literal is intentionally unverified; keep outside reconciliation until rotation.
+migrationPendingManifests: []
 
 floatingImages:
   - path: apps/immich/immich-machine-learning-deployment.yaml
@@ -443,50 +437,6 @@ fluxActivation:
     - apiVersion: kustomize.toolkit.fluxcd.io/v1
       kind: Kustomization
       namespace: flux-system
-      name: mau-relay
-      path: ./clusters/home/packages/mau-relay
-      inventory:
-        - apiVersion: external-secrets.io/v1
-          kind: ExternalSecret
-          namespace: mau-relay
-          name: mau-relay-config
-        - apiVersion: v1
-          kind: Namespace
-          namespace: ""
-          name: mau-relay
-        - apiVersion: apps/v1
-          kind: Deployment
-          namespace: mau-relay
-          name: mau-relay
-    - apiVersion: kustomize.toolkit.fluxcd.io/v1
-      kind: Kustomization
-      namespace: flux-system
-      name: taskschuter-mcp
-      path: ./clusters/home/packages/taskschuter-mcp
-      inventory:
-        - apiVersion: external-secrets.io/v1
-          kind: ExternalSecret
-          namespace: taskschuter-mcp
-          name: taskschuter-mcp-config
-        - apiVersion: v1
-          kind: Namespace
-          namespace: ""
-          name: taskschuter-mcp
-        - apiVersion: apps/v1
-          kind: Deployment
-          namespace: taskschuter-mcp
-          name: taskschuter-mcp
-        - apiVersion: apps/v1
-          kind: Deployment
-          namespace: taskschuter-mcp
-          name: taskschuter-mcp-cloudflared
-        - apiVersion: v1
-          kind: Service
-          namespace: taskschuter-mcp
-          name: taskschuter-mcp
-    - apiVersion: kustomize.toolkit.fluxcd.io/v1
-      kind: Kustomization
-      namespace: flux-system
       name: immich
       path: ./clusters/home/packages/immich
       inventory:
@@ -571,6 +521,7 @@ fluxActivation:
       namespace: flux-system
       name: rsshub
       path: ./clusters/home/packages/rsshub
+      prune: true
       inventory:
         - apiVersion: v1
           kind: Namespace
@@ -618,14 +569,6 @@ fluxActivation:
           kind: PersistentVolumeClaim
           namespace: n8n
           name: n8n-pvc
-        - apiVersion: v1
-          kind: PersistentVolumeClaim
-          namespace: n8n
-          name: n8n-webhook-pvc
-        - apiVersion: v1
-          kind: PersistentVolumeClaim
-          namespace: n8n
-          name: n8n-worker-pvc
         - apiVersion: helm.toolkit.fluxcd.io/v2
           kind: HelmRelease
           namespace: n8n
@@ -1072,27 +1015,6 @@ remoteKustomizeResources:
     reason: Pin the Barman Cloud plugin manifest bytes used by Kustomize.
 
 renderedSecretExceptions:
-  - sourcePath: middlewares/grafana/helmfile.yaml
-    namespace: grafana
-    kind: Secret
-    name: grafana-cloud-logs-grafana-k8s-monitoring
-    allowedKeys:
-      - username
-    reason: The pinned Grafana chart stores a non-secret connection username beside externally sourced credentials.
-  - sourcePath: middlewares/grafana/helmfile.yaml
-    namespace: grafana
-    kind: Secret
-    name: grafana-cloud-metrics-grafana-k8s-monitoring
-    allowedKeys:
-      - username
-    reason: The pinned Grafana chart stores a non-secret connection username beside externally sourced credentials.
-  - sourcePath: middlewares/grafana/helmfile.yaml
-    namespace: grafana
-    kind: Secret
-    name: grafana-cloud-otlp-endpoint-grafana-k8s-monitoring
-    allowedKeys:
-      - username
-    reason: The pinned Grafana chart stores a non-secret connection username beside externally sourced credentials.
   - sourcePath: middlewares/pg-operator/kustomization.yaml
     namespace: pg-operator
     kind: Secret

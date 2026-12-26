@@ -29,7 +29,7 @@ end
 
 def test_cumulative_activation_validation
   source = File.read(File.join(ROOT, "scripts/validate-flux-ownership.rb"))
-  eval(source.split(/^policy_path =/).first, TOPLEVEL_BINDING, "validate-flux-ownership.rb", 1)
+  eval(source.split(/^policy_path =/).first, TOPLEVEL_BINDING, File.join(ROOT, "scripts/validate-flux-ownership.rb"), 1)
   policy = YAML.safe_load(File.read(File.join(ROOT, ".github/manifest-policy.yaml")))
   activation = Marshal.load(Marshal.dump(policy.fetch("fluxActivation")))
   failures = []
@@ -499,6 +499,7 @@ def write_flux_bootstrap_fixture(temporary_root, source_url: "https://github.com
 end
 
 require_relative "manifest-policy-helpers"
+require_relative "flux-prune-policy"
 
 include ManifestPolicyHelpers
 
@@ -1658,6 +1659,18 @@ Dir.mktmpdir("flux-bootstrap-validation-test") do |temporary_root|
   assert((stdout + stderr).include?("Kustomize renderer is unavailable"), "unavailable bootstrap renderer was accepted")
 end
 
+def test_prune_policy
+  protected_ns = {"kind" => "Namespace", "metadata" => {"name" => "app", "annotations" => {PRUNE_ANNOTATION => "disabled"}}}
+  bare_pvc = {"kind" => "PersistentVolumeClaim", "metadata" => {"name" => "data"}}
+  service = {"kind" => "Service", "metadata" => {"name" => "app"}}
+  assert(prune_policy_failures("app", false, nil, [bare_pvc]).empty?, "default prune:false was rejected")
+  assert(prune_policy_failures("app", true, nil, []).any?, "unapproved prune:true was accepted")
+  assert(prune_policy_failures("app", false, true, []).any?, "prune drift from the approved policy was accepted")
+  assert(prune_policy_failures("app", true, "true", []).any?, "non-boolean prune policy was accepted")
+  assert(prune_policy_failures("app", true, true, [protected_ns, service]).empty?, "protected pruning package was rejected")
+  assert(prune_policy_failures("app", true, true, [protected_ns, bare_pvc]).any? { |failure| failure.include?("PersistentVolumeClaim data") }, "unprotected PVC was accepted")
+end
+
 def test_n8n_preparation_contract
   package_root = File.join(ROOT, "clusters/home/packages/n8n")
   package_kustomization = YAML.safe_load(File.read(File.join(package_root, "kustomization.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
@@ -1679,8 +1692,8 @@ def test_n8n_preparation_contract
   assert(helm.dig("spec", "values", "main", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.207", "n8n MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "n8n adopt flag drifted")
   assert(helm.dig("spec", "values", "main", "persistence", "existingClaim") == "n8n-pvc", "n8n main PVC drifted")
-  assert(helm.dig("spec", "values", "webhook", "persistence", "existingClaim") == "n8n-webhook-pvc", "n8n webhook PVC drifted")
-  assert(helm.dig("spec", "values", "worker", "persistence", "existingClaim") == "n8n-worker-pvc", "n8n worker PVC drifted")
+  assert(helm.dig("spec", "values", "webhook", "enabled") == false, "n8n webhook must stay disabled in single-pod mode")
+  assert(helm.dig("spec", "values", "worker", "enabled") == false, "n8n worker must stay disabled in single-pod mode")
 
   repo = YAML.safe_load(File.read(File.join(package_root, "helmrepository.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
   assert(repo.dig("spec", "type") == "oci", "n8n HelmRepository must be OCI")
@@ -1695,8 +1708,6 @@ def test_n8n_preparation_contract
   assert(identities == [
     "v1/Namespace//n8n",
     "v1/PersistentVolumeClaim/n8n/n8n-pvc",
-    "v1/PersistentVolumeClaim/n8n/n8n-webhook-pvc",
-    "v1/PersistentVolumeClaim/n8n/n8n-worker-pvc",
     "helm.toolkit.fluxcd.io/v2/HelmRelease/n8n/n8n",
     "source.toolkit.fluxcd.io/v1/HelmRepository/flux-system/n8n"
   ], "n8n package resource inventory drifted")
@@ -1866,6 +1877,7 @@ def test_grafana_preparation_contract
   assert(grafana.dig("spec", "dependsOn") == [{"name" => "eso-controller"}, {"name" => "eso-config"}], "Grafana must depend on ESO")
 end
 
+test_prune_policy
 test_n8n_preparation_contract
 test_jellyfin_preparation_contract
 test_grafana_preparation_contract

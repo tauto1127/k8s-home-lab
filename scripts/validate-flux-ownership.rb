@@ -10,6 +10,7 @@ require "stringio"
 require "tmpdir"
 require "yaml"
 require "zlib"
+require_relative "flux-prune-policy"
 
 root = Pathname.new(ARGV.fetch(0, File.expand_path("..", __dir__))).realpath
 failures = []
@@ -538,8 +539,6 @@ def validate_activation_phase_contract!(activation, failures)
             ["flux-system", "cert-manager"],
             ["flux-system", "metrics-server"],
             ["flux-system", "audiobookshelf"],
-            ["flux-system", "mau-relay"],
-            ["flux-system", "taskschuter-mcp"],
             ["flux-system", "immich"],
             ["flux-system", "rsshub"],
             ["flux-system", "local-path-provisioner"]
@@ -1300,7 +1299,6 @@ flux_entries.each do |source_path, resource|
     failures << "bootstrap root prune must be #{root_policy['prune'].inspect}" unless spec["prune"] == root_policy["prune"]
     failures << "bootstrap root must not be suspended" if spec["suspend"] == true
   elsif approved_active_kustomizations.include?(flux_id)
-    failures << "approved active Flux Kustomization #{name}: prune must be false" unless spec["prune"] == false
     failures << "approved active Flux Kustomization #{name}: suspend must be false" unless spec["suspend"] == false
     expected_path = active_kustomization_policies.fetch(flux_id)["path"]
     failures << "active Kustomization path must be #{expected_path}: #{flux_id}" unless spec["path"] == expected_path
@@ -1329,7 +1327,11 @@ flux_entries.each do |source_path, resource|
   end
   package_dir = root.join(path_value.sub(%r{\A\./}, "")).cleanpath
   validate_kustomize_composition!(root, package_dir) if is_bootstrap_root
-  package_objects[namespaced_identity("Kustomization", namespace, name)] = render_package(root, package_dir, name)
+  package_entries = render_package(root, package_dir, name)
+  package_objects[namespaced_identity("Kustomization", namespace, name)] = package_entries
+  if !is_bootstrap_root && approved_active_kustomizations.include?(flux_id)
+    failures.concat(prune_policy_failures(name, spec["prune"], active_kustomization_policies.fetch(flux_id)["prune"], package_entries.map(&:last)))
+  end
 end
 failures << "bootstrap root Kustomization is missing: #{bootstrap_root_id}" if bootstrap_root_id && !seen_flux_identities.key?(bootstrap_root_id)
 missing_active_kustomizations = approved_active_kustomizations - seen_flux_identities.keys.to_set

@@ -6,12 +6,6 @@
   "timezone": "Asia/Tokyo",
   "prConcurrentLimit": 20,
   "automergeStrategy": "squash",
-  "ignorePaths": [
-    "apps/jellyfin/helmfile.yaml",
-    "apps/n8n/helmfile.yaml",
-    "apps/nextcloud/helmfile.yaml",
-    "middlewares/grafana/helmfile.yaml"
-  ],
   "flux": {
     "managerFilePatterns": ["/^clusters/home/.+\\.yaml$/"]
   },

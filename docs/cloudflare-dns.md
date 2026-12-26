@@ -37,8 +37,6 @@ repo holds no configuration for the managed resources.
 | `jitaku` | `5ded1678-b238-4cd4-8b3f-486a97d6774f` | `tofu-house` | Proxmox LXC 131 `cloudflare-gate` |
 | `gcp` | `7192765d-…` | `tofu-house` | GCP side |
 | `sakura` | `72b4d1fa-…` | `tofu-house` | research host |
-| `taskschuter-mcp` | `1685816f-…` | local config | k8s `taskschuter-mcp-cloudflared` |
-| `mau-relay` | `e10a6603-…` | local config | k8s `apps/mau-relay/` (sidecar) |
 
 `jitaku` is the main home ingress, for Kubernetes and non-Kubernetes origins.
 Do not create a second home tunnel.
@@ -97,6 +95,7 @@ least a day.
 
 - `hindsight.takutk.com` DNS after the OAuth Worker removal on 2026-12-25; it returns 522.
 - `blog.takutk.com` DNS and tunnel rule after WordPress retirement.
+- Tunnels `taskschuter-mcp` and `mau-relay`, with their DNS, after both apps were retired on 2026-12-26.
 - `couchdb.takutk.com` DNS after CouchDB removal.
 - `nc.takutk.com` has a `jitaku` ingress rule, but its DNS is a direct CNAME to
   `home.takutk.com`, so the rule is unused.
