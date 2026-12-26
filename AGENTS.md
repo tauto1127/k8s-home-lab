@@ -39,8 +39,10 @@
     そのため2026-09から2026-11までFluxのupgradeが失敗し続けた（#97で修正）。
 - suspend中のpackage、または `flux.takutk.com/activation-blocked: "true"` の付いたpackage
   （現時点ではgrafanaとnextcloud）を、承認なしに有効化すること。
-- 全Kustomizationが `prune: false` であることを忘れること。Gitからファイルを消しても、クラスタからは消えない。
-  削除は別作業として明示的に行う。
+- `prune` の設定を確認せずにGitからファイルを消すこと。既定は `prune: false` で、クラスタからは消えないため、別作業として明示的に削除する。
+  `prune: true` のpackage（現時点ではrsshub）では、**Gitから消したリソースがクラスタからも消える**。
+  有効化は `.github/manifest-policy.yaml` の該当packageに `prune: true` を書いて承認する。
+  Namespace、PVC、PVには `kustomize.toolkit.fluxcd.io/prune: disabled` が必須（CIで検証）。
 
 ### 例外: desired stateを変えない修復
 

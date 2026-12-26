@@ -312,7 +312,7 @@ spec:
   retryInterval: 2m
   timeout: 10m
   path: ./clusters/home/packages/rsshub
-  prune: false
+  prune: true
   suspend: false
   wait: true
   dependsOn:
