@@ -56,7 +56,7 @@ spec:
     keepHistory: true
   values:
     image:
-      tag: 35.0.2-apache@sha256:b2de54764f1ce7d47d221536f72af93567116420d6c06cfc16bccf55b0403fbe
+      tag: 35.0.4-apache@sha256:8c1f902eaa3790823facb734357a6697d606ef483a19a9db2b4999635085cfe1
     replicaCount: 1
     nextcloud:
       configs:
@@ -139,7 +139,7 @@ spec:
             - mkdir -p /seed/html /seed/config /seed/custom_apps /seed/themes /seed/data && cp -a /usr/src/nextcloud/.
               /seed/html/ && cp -a /usr/src/nextcloud/config/. /seed/config/ && touch /seed/config/config.php && chown
               -R 33:33 /seed
-          image: docker.io/library/nextcloud:35.0.2-apache@sha256:b2de54764f1ce7d47d221536f72af93567116420d6c06cfc16bccf55b0403fbe
+          image: docker.io/library/nextcloud:35.0.4-apache@sha256:8c1f902eaa3790823facb734357a6697d606ef483a19a9db2b4999635085cfe1
           name: seed-webroot
           volumeMounts:
             - mountPath: /seed
