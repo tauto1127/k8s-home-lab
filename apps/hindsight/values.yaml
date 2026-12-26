@@ -39,7 +39,6 @@ api:
     HINDSIGHT_API_LLM_PROVIDER: openai-codex
     HINDSIGHT_API_LLM_MODEL: gpt-6-luna
     HINDSIGHT_API_LLM_MAX_CONCURRENT: "2"
-    HINDSIGHT_API_LLM_EXTRA_BODY: '{"service_tier":"priority"}'
     # Independently authorized, persistent Codex OAuth home. No tokens in Helm.
     # Retain, Reflect, and other operations share the same primary and fallback.
     HINDSIGHT_API_LLM_CHATGPT_HOME: /home/hindsight/.hindsight/chatgpt/private
