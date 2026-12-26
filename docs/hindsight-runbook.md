@@ -19,8 +19,8 @@ Browser              -> hindsight-ui.takutk.com -> Cloudflare Access
 hindsight-api -> PostgreSQL pg/my-pgsql-cluster, database hindsight (pgvector)
 ```
 
-DNS, tunnel routes and Access apps are managed in the Cloudflare dashboard. See
-[cloudflare-dns.md](cloudflare-dns.md).
+DNS, tunnel routes and Access apps are managed in the private `tofu-house`
+repository. See [cloudflare-dns.md](cloudflare-dns.md).
 
 | Component | Current state |
 | --- | --- |

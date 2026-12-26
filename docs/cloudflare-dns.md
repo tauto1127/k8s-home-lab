@@ -1,30 +1,32 @@
 # Cloudflare DNS / Tunnel / Access
 
 Last verified: 2026-12-25 (Cloudflare API import + read-only inspection of the connector)
+Change procedure updated 2026-12-26 for the `tofu-house` CI.
 
 Zones: `takutk.com`, `takutk.shop`
 Authoritative NS for `takutk.com`: `ivan.ns.cloudflare.com`, `rita.ns.cloudflare.com`
 
 This page is orientation and a cleanup list, not a copy of the zone. Hostnames,
-origins and Access rules are not listed here; read them from the dashboard or
-from the import described below.
+origins and Access rules are not listed here; read them from `tofu-house` or the
+dashboard.
 
 ## Source of truth
 
-The **Cloudflare dashboard** is still the source of truth for DNS records, Tunnel
-ingress, Access applications and WAF rules.
+DNS records, ingress of the remotely managed tunnels and Access applications and
+policies are defined in the private repository `tauto1127/tofu-house`
+(`cloudflare/*.tf`, OpenTofu, state in R2). GitHub Actions plans pull requests and
+applies `main`, so a dashboard edit to a managed resource is reverted by the next
+apply.
 
-The private repository `tauto1127/tofu-house` holds an OpenTofu import of DNS,
-remotely managed tunnel ingress and Access (`cloudflare/*.tf`). Its state is in R2, but it
-has no write token yet, so editing those files changes nothing, and dashboard
-changes are not reflected there automatically. WAF rules are not imported. Its
-README lists the remaining steps. This public repo holds no Cloudflare
-configuration for them.
+Not managed there, so still dashboard-only: WAF rules, locally configured
+tunnels, identity providers, service tokens and read-only DNS records. A resource
+newly created in the dashboard is not tracked until it is imported. This public
+repo holds no configuration for the managed resources.
 
 | Thing | Location |
 |---|---|
-| DNS, ingress, Access, WAF | Cloudflare dashboard, team `takuto.cloudflareaccess.com` |
-| Imported copy (not applied) | `tauto1127/tofu-house` `cloudflare/` |
+| DNS, ingress, Access | `tauto1127/tofu-house` `cloudflare/` |
+| WAF, team `takuto.cloudflareaccess.com` | Cloudflare dashboard |
 | Connector and DDNS host files | `tauto1127/tofu-house` `lxc/cloudflare-gate/` |
 | Access CLI tokens | `~/.cloudflared/` (not in repo) |
 
@@ -32,9 +34,9 @@ configuration for them.
 
 | Name | UUID | Managed | Connector |
 |---|---|---|---|
-| `jitaku` | `5ded1678-b238-4cd4-8b3f-486a97d6774f` | dashboard | Proxmox LXC 131 `cloudflare-gate` |
-| `gcp` | `7192765d-…` | dashboard | GCP side |
-| `sakura` | `72b4d1fa-…` | dashboard | research host |
+| `jitaku` | `5ded1678-b238-4cd4-8b3f-486a97d6774f` | `tofu-house` | Proxmox LXC 131 `cloudflare-gate` |
+| `gcp` | `7192765d-…` | `tofu-house` | GCP side |
+| `sakura` | `72b4d1fa-…` | `tofu-house` | research host |
 
 `jitaku` is the main home ingress, for Kubernetes and non-Kubernetes origins.
 Do not create a second home tunnel.
@@ -66,8 +68,13 @@ Do not create a second home tunnel.
 
 ## Change procedure
 
-1. Change DNS / Tunnel ingress / Access in the dashboard.
-2. DNS sanity check:
+1. Change `cloudflare/*.tf` in `tofu-house` and open a pull request; check the
+   `plan` output.
+2. Merge; `main` applies it. An apply that deletes or replaces a resource, or
+   removes an ingress rule, stops; if intended, run the `tofu` workflow manually
+   with `allow_delete`. An apply with actual changes has not been exercised yet
+   (2026-12-26), so check the result.
+3. DNS sanity check:
 
    ```bash
    dig +short NS takutk.com
@@ -75,7 +82,7 @@ Do not create a second home tunnel.
    dig +short A <host>.takutk.com
    ```
 
-3. For subdomain delegation: there is none today. If one is added later,
+4. For subdomain delegation: there is none today. If one is added later,
    record it here with its NS targets.
 
 ## MyDNS retirement
