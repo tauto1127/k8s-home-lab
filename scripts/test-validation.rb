@@ -1679,8 +1679,8 @@ def test_n8n_preparation_contract
   assert(helm.dig("spec", "values", "main", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.207", "n8n MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "n8n adopt flag drifted")
   assert(helm.dig("spec", "values", "main", "persistence", "existingClaim") == "n8n-pvc", "n8n main PVC drifted")
-  assert(helm.dig("spec", "values", "webhook", "persistence", "existingClaim") == "n8n-pvc", "n8n webhook PVC drifted")
-  assert(helm.dig("spec", "values", "worker", "persistence", "existingClaim") == "n8n-pvc", "n8n worker PVC drifted")
+  assert(helm.dig("spec", "values", "webhook", "enabled") == false, "n8n webhook must stay disabled in single-pod mode")
+  assert(helm.dig("spec", "values", "worker", "enabled") == false, "n8n worker must stay disabled in single-pod mode")
 
   repo = YAML.safe_load(File.read(File.join(package_root, "helmrepository.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
   assert(repo.dig("spec", "type") == "oci", "n8n HelmRepository must be OCI")

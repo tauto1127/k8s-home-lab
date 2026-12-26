@@ -51,26 +51,17 @@ spec:
         existingClaim: n8n-pvc
       config:
         webohook_url: https://n8n.takutk.com
-        queue:
-          bull:
-            redis:
-              host: redis-master.redis.svc.cluster.local
-              port: 6379
       extraEnv:
         EXECUTIONS_MODE:
-          value: "queue"
+          value: "regular"
         WEBHOOK_URL:
           value: https://n8n.takutk.com
-        OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS:
-          value: "true"
         N8N_RUNNERS_ENABLED:
           value: "true"
         N8N_COMMUNITY_PACKAGES_ENABLED:
           value: "true"
         N8N_METRICS:
           value: "false"
-        QUEUE_HEALTH_CHECK_ACTIVE:
-          value: "true"
     ingress:
       enabled: true
       hosts:
@@ -78,58 +69,9 @@ spec:
           paths:
             - /
     webhook:
-      enabled: true
-      persistence:
-        enabled: true
-        type: existing
-        existingClaim: n8n-pvc
-      resources:
-        limits:
-          cpu: 500m
-          memory: 1Gi
-          ephemeral-storage: 1Gi
-        requests:
-          cpu: 250m
-          memory: 512Mi
-          ephemeral-storage: 500Mi
-      tolerations:
-        - key: node.kubernetes.io/disk-pressure
-          operator: Exists
-          effect: NoSchedule
-      extraEnv:
-        WEBHOOK_URL:
-          value: https://n8n.takutk.com
-        EXECUTIONS_MODE:
-          value: "queue"
-        N8N_ENCRYPTION_KEY:
-          valueFrom:
-            secretKeyRef:
-              name: n8n-key
-              key: n8n-key
+      enabled: false
     worker:
-      enabled: true
-      persistence:
-        enabled: true
-        type: existing
-        existingClaim: n8n-pvc
-      tolerations:
-        - key: node.kubernetes.io/disk-pressure
-          operator: Exists
-          effect: NoSchedule
-      extraEnv:
-        EXECUTIONS_MODE:
-          value: "queue"
-        N8N_ENCRYPTION_KEY:
-          valueFrom:
-            secretKeyRef:
-              name: n8n-key
-              key: n8n-key
-        OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS:
-          value: "true"
-        N8N_RUNNERS_ENABLED:
-          value: "true"
-        QUEUE_HEALTH_CHECK_ACTIVE:
-          value: "true"
+      enabled: false
     extraManifests:
       - apiVersion: external-secrets.io/v1
         kind: ExternalSecret
