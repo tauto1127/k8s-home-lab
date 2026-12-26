@@ -521,6 +521,7 @@ fluxActivation:
       namespace: flux-system
       name: rsshub
       path: ./clusters/home/packages/rsshub
+      prune: true
       inventory:
         - apiVersion: v1
           kind: Namespace

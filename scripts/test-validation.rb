@@ -29,7 +29,7 @@ end
 
 def test_cumulative_activation_validation
   source = File.read(File.join(ROOT, "scripts/validate-flux-ownership.rb"))
-  eval(source.split(/^policy_path =/).first, TOPLEVEL_BINDING, "validate-flux-ownership.rb", 1)
+  eval(source.split(/^policy_path =/).first, TOPLEVEL_BINDING, File.join(ROOT, "scripts/validate-flux-ownership.rb"), 1)
   policy = YAML.safe_load(File.read(File.join(ROOT, ".github/manifest-policy.yaml")))
   activation = Marshal.load(Marshal.dump(policy.fetch("fluxActivation")))
   failures = []
@@ -499,6 +499,7 @@ def write_flux_bootstrap_fixture(temporary_root, source_url: "https://github.com
 end
 
 require_relative "manifest-policy-helpers"
+require_relative "flux-prune-policy"
 
 include ManifestPolicyHelpers
 
@@ -1658,6 +1659,18 @@ Dir.mktmpdir("flux-bootstrap-validation-test") do |temporary_root|
   assert((stdout + stderr).include?("Kustomize renderer is unavailable"), "unavailable bootstrap renderer was accepted")
 end
 
+def test_prune_policy
+  protected_ns = {"kind" => "Namespace", "metadata" => {"name" => "app", "annotations" => {PRUNE_ANNOTATION => "disabled"}}}
+  bare_pvc = {"kind" => "PersistentVolumeClaim", "metadata" => {"name" => "data"}}
+  service = {"kind" => "Service", "metadata" => {"name" => "app"}}
+  assert(prune_policy_failures("app", false, nil, [bare_pvc]).empty?, "default prune:false was rejected")
+  assert(prune_policy_failures("app", true, nil, []).any?, "unapproved prune:true was accepted")
+  assert(prune_policy_failures("app", false, true, []).any?, "prune drift from the approved policy was accepted")
+  assert(prune_policy_failures("app", true, "true", []).any?, "non-boolean prune policy was accepted")
+  assert(prune_policy_failures("app", true, true, [protected_ns, service]).empty?, "protected pruning package was rejected")
+  assert(prune_policy_failures("app", true, true, [protected_ns, bare_pvc]).any? { |failure| failure.include?("PersistentVolumeClaim data") }, "unprotected PVC was accepted")
+end
+
 def test_n8n_preparation_contract
   package_root = File.join(ROOT, "clusters/home/packages/n8n")
   package_kustomization = YAML.safe_load(File.read(File.join(package_root, "kustomization.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
@@ -1864,6 +1877,7 @@ def test_grafana_preparation_contract
   assert(grafana.dig("spec", "dependsOn") == [{"name" => "eso-controller"}, {"name" => "eso-config"}], "Grafana must depend on ESO")
 end
 
+test_prune_policy
 test_n8n_preparation_contract
 test_jellyfin_preparation_contract
 test_grafana_preparation_contract
