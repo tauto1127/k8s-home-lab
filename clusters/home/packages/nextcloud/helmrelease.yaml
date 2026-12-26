@@ -82,7 +82,7 @@ spec:
             # config.php (where occ writes the version) does not survive restarts,
             # so the installed DB-schema version must be declared here. Bump this to
             # the new version AFTER running `occ upgrade` when upgrading Nextcloud.
-            'version' => '35.0.2.2',
+            'version' => '35.0.4.3',
             'maintenance_window_start' => 16,
             'filesystem_check_changes' => 1,
             'datadirectory' => '/nc-userdata',
