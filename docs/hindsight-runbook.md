@@ -24,7 +24,7 @@ repository. See [cloudflare-dns.md](cloudflare-dns.md).
 
 | Component | Current state |
 | --- | --- |
-| Helm chart / API image | `1.3.1` / `images.hindsight.ai/hindsight-api:1.3.1` |
+| Helm chart / API image | `1.4.1` / `images.hindsight.ai/hindsight-api:1.4.1` |
 | LLM | `openai-codex` `gpt-6-luna`, failover to OpenRouter `qwen/qwen3-30b-a3b-instruct-2507` |
 | Reranker | `local` `hotchpotch/japanese-reranker-tiny-v2`, bucket batching on |
 | Embeddings | `paraphrase-multilingual-MiniLM-L12-v2`; do not change it on a bank that already has data |

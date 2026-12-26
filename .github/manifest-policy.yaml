@@ -738,7 +738,7 @@ fluxActivation:
         name: hindsight
       chart:
         name: hindsight
-        version: 1.3.1
+        version: 1.4.1
         repository:
           apiVersion: source.toolkit.fluxcd.io/v1
           kind: HelmRepository
@@ -746,8 +746,8 @@ fluxActivation:
           name: hindsight
           url: oci://ghcr.io/vectorize-io/charts
         artifact:
-          url: https://github.com/hindsightai/hindsight/releases/download/v1.3.1/hindsight-1.3.1.tgz
-          sha256: e353c1afbba293085a1933d8b4f8b3c94493309f0cef1318ded13971be9b8bdc
+          url: https://github.com/hindsightai/hindsight/releases/download/v1.4.1/hindsight-1.4.1.tgz
+          sha256: 3a4645463885652d3557e4b07d360ad3bcaf2661a2b5b954cf2bea48b3781938
       safety:
         disableHooks: true
     - apiVersion: helm.toolkit.fluxcd.io/v2
