@@ -1679,8 +1679,8 @@ def test_n8n_preparation_contract
   assert(helm.dig("spec", "values", "main", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.207", "n8n MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "n8n adopt flag drifted")
   assert(helm.dig("spec", "values", "main", "persistence", "existingClaim") == "n8n-pvc", "n8n main PVC drifted")
-  assert(helm.dig("spec", "values", "webhook", "persistence", "existingClaim") == "n8n-webhook-pvc", "n8n webhook PVC drifted")
-  assert(helm.dig("spec", "values", "worker", "persistence", "existingClaim") == "n8n-worker-pvc", "n8n worker PVC drifted")
+  assert(helm.dig("spec", "values", "webhook", "persistence", "existingClaim") == "n8n-pvc", "n8n webhook PVC drifted")
+  assert(helm.dig("spec", "values", "worker", "persistence", "existingClaim") == "n8n-pvc", "n8n worker PVC drifted")
 
   repo = YAML.safe_load(File.read(File.join(package_root, "helmrepository.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
   assert(repo.dig("spec", "type") == "oci", "n8n HelmRepository must be OCI")
@@ -1695,8 +1695,6 @@ def test_n8n_preparation_contract
   assert(identities == [
     "v1/Namespace//n8n",
     "v1/PersistentVolumeClaim/n8n/n8n-pvc",
-    "v1/PersistentVolumeClaim/n8n/n8n-webhook-pvc",
-    "v1/PersistentVolumeClaim/n8n/n8n-worker-pvc",
     "helm.toolkit.fluxcd.io/v2/HelmRelease/n8n/n8n",
     "source.toolkit.fluxcd.io/v1/HelmRepository/flux-system/n8n"
   ], "n8n package resource inventory drifted")
