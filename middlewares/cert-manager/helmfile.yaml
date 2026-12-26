@@ -1,9 +1,0 @@
-releases:
-  - name: cert-manager
-    namespace: cert-manager
-    createNamespace: true
-    chart: oci://quay.io/jetstack/charts/cert-manager
-    version: v1.21.1
-    values:
-      - crds:
-          enabled: true

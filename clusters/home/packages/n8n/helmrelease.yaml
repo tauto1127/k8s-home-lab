@@ -82,7 +82,7 @@ spec:
       persistence:
         enabled: true
         type: existing
-        existingClaim: n8n-webhook-pvc
+        existingClaim: n8n-pvc
       resources:
         limits:
           cpu: 500m
@@ -111,7 +111,7 @@ spec:
       persistence:
         enabled: true
         type: existing
-        existingClaim: n8n-worker-pvc
+        existingClaim: n8n-pvc
       tolerations:
         - key: node.kubernetes.io/disk-pressure
           operator: Exists
