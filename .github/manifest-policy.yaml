@@ -788,7 +788,7 @@ fluxActivation:
         name: cert-manager
       chart:
         name: cert-manager
-        version: v1.21.1
+        version: v1.22.0
         repository:
           apiVersion: source.toolkit.fluxcd.io/v1
           kind: HelmRepository
@@ -796,13 +796,13 @@ fluxActivation:
           name: cert-manager
           url: https://charts.jetstack.io
         artifact:
-          url: https://charts.jetstack.io/charts/cert-manager-v1.21.1.tgz
-          sha256: c27101f3f3e2349fb4a9e704316105bf7b52ad73b8c8257d3498ef7f2f6a4adc
+          url: https://charts.jetstack.io/charts/cert-manager-v1.22.0.tgz
+          sha256: 32282a777ad6a5719960dc9792877520bfa209dd5344e27f642860f28bd19301
           # The six CRDs share the templates directory with the controllers.
           crdTemplates:
             pathPrefix: cert-manager/templates/
             count: 49
-            sha256: 5b4e143901351cfa16b93242429657a5840944a09f1a2076baf2b0fd458edac0
+            sha256: 2214842b6bdbadc31926e8db9d56f657d6e943d55a253577fbdbb78b42a4fb82
       safety:
         crdsEnabled: true
         disableHooks: true
