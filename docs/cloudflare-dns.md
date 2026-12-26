@@ -72,8 +72,7 @@ Do not create a second home tunnel.
    `plan` output.
 2. Merge; `main` applies it. An apply that deletes or replaces a resource, or
    removes an ingress rule, stops; if intended, run the `tofu` workflow manually
-   with `allow_delete`. An apply with actual changes has not been exercised yet
-   (2026-12-26), so check the result.
+   with `allow_delete`.
 3. DNS sanity check:
 
    ```bash
@@ -93,9 +92,9 @@ least a day.
 
 ## Open cleanup
 
-- `hindsight.takutk.com` DNS after the OAuth Worker removal on 2026-12-25; it returns 522.
-- `blog.takutk.com` DNS and tunnel rule after WordPress retirement.
-- Tunnels `taskschuter-mcp` and `mau-relay`, with their DNS, after both apps were retired on 2026-12-26.
-- `couchdb.takutk.com` DNS after CouchDB removal.
-- `nc.takutk.com` has a `jitaku` ingress rule, but its DNS is a direct CNAME to
-  `home.takutk.com`, so the rule is unused.
+Unused DNS records, `jitaku` ingress rules and Access apps were removed through
+`tofu-house` on 2026-12-26. Left over, dashboard-only:
+
+- Tunnels `taskschuter-mcp` and `mau-relay` (no DNS points at them).
+- `honcho-mcp.takutk.com`, a read-only record owned by a Worker; remove it from
+  the Worker's custom domains.
