@@ -89,12 +89,3 @@ Do not create a second home tunnel.
 `home.takutk.com` moved from MyDNS to the DDNS timer on LXC 131 (2026-11-15).
 Before cancelling MyDNS, stop the old updaters (router, VM 105) and watch for at
 least a day.
-
-## Open cleanup
-
-Unused DNS records, `jitaku` ingress rules and Access apps were removed through
-`tofu-house` on 2026-12-26. Left over, dashboard-only:
-
-- Tunnels `taskschuter-mcp` and `mau-relay` (no DNS points at them).
-- `honcho-mcp.takutk.com`, a read-only record owned by a Worker; remove it from
-  the Worker's custom domains.
