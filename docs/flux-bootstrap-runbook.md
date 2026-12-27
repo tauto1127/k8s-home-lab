@@ -1,6 +1,6 @@
 # Flux bootstrap runbook（未実行）
 
-対象はFlux `v2.9.3`、cluster `home`、public repository `https://github.com/tauto1127/k8s-home-lab`の`main` branchである。この文書のcluster writeコマンドは、このPRでは一度も実行していない。PRのmergeとclusterへのbootstrap適用は別の操作であり、適用には改めて人間の明示承認が必要である。
+対象はFlux `v2.10.2`、cluster `home`、public repository `https://github.com/tauto1127/k8s-home-lab`の`main` branchである。この文書のcluster writeコマンドは、このPRでは一度も実行していない。PRのmergeとclusterへのbootstrap適用は別の操作であり、適用には改めて人間の明示承認が必要である。
 
 ## Phase boundary
 
@@ -29,7 +29,7 @@
    bash scripts/validate-manifests.sh
    ```
 
-   `gotk-components.yaml`の期待値は`c6e84495c3b611978d053adc40aca1e2a12af38f6e239c44a6b6c1224e01cab7`である。
+   `gotk-components.yaml`の期待値は`9ad65e778a03b1b3ab7c103659923ba1fbbd9c88fc3a3094bf9272baa6c41ba0`である。
 
 3. `ssh kube`で、Kubernetes versionとzero-Flux状態を値を限定して確認する。
 
@@ -52,7 +52,7 @@
 
 期待diffは次だけである。
 
-- `flux-system` Namespace、Flux `v2.9.3`のCRD/controller/RBAC/network policy
+- `flux-system` Namespace、Flux `v2.10.2`のCRD/controller/RBAC/network policy
 - credentialを持たない`flux-system/flux-system` GitRepository
 - `./clusters/home`、`prune: false`の`flux-system/flux-system` root Kustomization
 - root reconciliation後に、4つのpackage Kustomizationが`suspend: true`、`prune: false`で存在する
@@ -125,7 +125,7 @@ ssh kube 'kubectl get helmrelease -A -o custom-columns=NAMESPACE:.metadata.names
 
 ## Primary sources
 
-- Flux v2.9.3 release: <https://github.com/fluxcd/flux2/releases/tag/v2.9.3>
+- Flux v2.10.2 release: <https://github.com/fluxcd/flux2/releases/tag/v2.10.2>
 - Flux installation: <https://fluxcd.io/flux/installation/>
 - `flux install`: <https://fluxcd.io/flux/cmd/flux_install/>
 - `flux create source git`: <https://fluxcd.io/flux/cmd/flux_create_source_git/>

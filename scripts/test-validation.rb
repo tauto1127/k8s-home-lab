@@ -172,7 +172,7 @@ FAKE_KUBECTL = File.join(FAKE_KUBECTL_DIR, "kubectl")
 FAKE_CURL = File.join(FAKE_KUBECTL_DIR, "curl")
 FAKE_FLUX = File.join(FAKE_KUBECTL_DIR, "flux")
 FAKE_HELM = File.join(FAKE_KUBECTL_DIR, "helm")
-FIXTURE_INSTALL_ASSET = "fixture Flux install asset v2.9.3\n"
+FIXTURE_INSTALL_ASSET = "fixture Flux install asset v2.10.2\n"
 FIXTURE_SCHEMA_ASSET = build_fixture_schema_archive
 FIXTURE_CHART_ASSET = build_fixture_chart_archive
 FIXTURE_CHART_CRD_SET_SHA = fixture_chart_crd_set_sha256(FIXTURE_CHART_ASSET)
@@ -205,10 +205,10 @@ fake_curl_script = <<~'SH'
   set -euo pipefail
   url="${!#}"
   case "$url" in
-    https://github.com/fluxcd/flux2/releases/download/v2.9.3/install.yaml)
-      printf '%s\n' 'fixture Flux install asset v2.9.3'
+    https://github.com/fluxcd/flux2/releases/download/v2.10.2/install.yaml)
+      printf '%s\n' 'fixture Flux install asset v2.10.2'
       ;;
-    https://github.com/fluxcd/flux2/releases/download/v2.9.3/crd-schemas.tar.gz)
+    https://github.com/fluxcd/flux2/releases/download/v2.10.2/crd-schemas.tar.gz)
       ruby -rbase64 -e 'STDOUT.binmode; STDOUT.write(Base64.strict_decode64(ARGV.fetch(0)))' '__FIXTURE_SCHEMA_ARCHIVE__'
       ;;
     https://github.com/external-secrets/external-secrets/releases/download/helm-chart-0.14.4/external-secrets-0.14.4.tgz)
@@ -229,7 +229,7 @@ FileUtils.chmod(0o755, FAKE_CURL)
 File.write(FAKE_FLUX, <<~'SH')
   #!/usr/bin/env bash
   set -euo pipefail
-  test "$*" = 'install --version=v2.9.3 --components=source-controller,kustomize-controller,helm-controller,notification-controller --namespace=flux-system --export'
+  test "$*" = 'install --version=v2.10.2 --components=source-controller,kustomize-controller,helm-controller,notification-controller --namespace=flux-system --export'
   cat .flux-test/generated-components.yaml
 SH
 FileUtils.chmod(0o755, FAKE_FLUX)
@@ -320,7 +320,7 @@ def write_flux_bootstrap_fixture(temporary_root, source_url: "https://github.com
   FileUtils.mkdir_p(package)
   FileUtils.mkdir_p(File.join(temporary_root, ".github"))
   FileUtils.mkdir_p(File.join(temporary_root, ".flux-test"))
-  schema_directory = File.join(temporary_root, ".github/schemas/flux/v2.9.3/v1.36.0-standalone-strict")
+  schema_directory = File.join(temporary_root, ".github/schemas/flux/v2.10.2/v1.36.0-standalone-strict")
   FileUtils.mkdir_p(schema_directory)
   schema_content = "{}\n"
   File.write(File.join(schema_directory, "gitrepository-source-v1.json"), schema_content)
@@ -458,11 +458,11 @@ def write_flux_bootstrap_fixture(temporary_root, source_url: "https://github.com
   File.write(File.join(temporary_root, ".github/manifest-policy.yaml"), <<~YAML)
     bootstrapManagedSources: []
     fluxBootstrap:
-      version: v2.9.3
-      releaseUrl: https://github.com/fluxcd/flux2/releases/tag/v2.9.3
+      version: v2.10.2
+      releaseUrl: https://github.com/fluxcd/flux2/releases/tag/v2.10.2
       components:
         path: clusters/home/flux-system/gotk-components.yaml
-        sourceUrl: https://github.com/fluxcd/flux2/releases/download/v2.9.3/install.yaml
+        sourceUrl: https://github.com/fluxcd/flux2/releases/download/v2.10.2/install.yaml
         sourceSha256: #{Digest::SHA256.hexdigest(FIXTURE_INSTALL_ASSET)}
         sha256: #{components_sha}
         controllers:
@@ -475,9 +475,9 @@ def write_flux_bootstrap_fixture(temporary_root, source_url: "https://github.com
         requiredClusterRoleBindings:
           - source-controller-flux-system
       schemas:
-        sourceUrl: https://github.com/fluxcd/flux2/releases/download/v2.9.3/crd-schemas.tar.gz
+        sourceUrl: https://github.com/fluxcd/flux2/releases/download/v2.10.2/crd-schemas.tar.gz
         sourceSha256: #{Digest::SHA256.hexdigest(FIXTURE_SCHEMA_ASSET)}
-        directory: .github/schemas/flux/v2.9.3/v1.36.0-standalone-strict
+        directory: .github/schemas/flux/v2.10.2/v1.36.0-standalone-strict
         files:
           - path: gitrepository-source-v1.json
             sha256: #{schema_sha}
@@ -1456,14 +1456,14 @@ Dir.mktmpdir("flux-bootstrap-validation-test") do |temporary_root|
   root_render_path = File.join(temporary_root, "clusters/home/rendered.out")
   original_root_render = File.read(root_render_path)
 
-  File.write(policy_path, original_policy.sub("version: v2.9.3", "version: latest"))
+  File.write(policy_path, original_policy.sub("version: v2.10.2", "version: latest"))
   stdout, stderr = assert_failure("ruby", validator, temporary_root)
   assert((stdout + stderr).include?("fluxBootstrap.version must be an exact vMAJOR.MINOR.PATCH"), "floating Flux version was accepted")
   File.write(policy_path, original_policy)
 
-  File.write(policy_path, original_policy.sub("releases/download/v2.9.3/install.yaml", "releases/latest/download/install.yaml"))
+  File.write(policy_path, original_policy.sub("releases/download/v2.10.2/install.yaml", "releases/latest/download/install.yaml"))
   stdout, stderr = assert_failure("ruby", validator, temporary_root)
-  assert((stdout + stderr).include?("components sourceUrl must be pinned to v2.9.3"), "floating Flux components URL was accepted")
+  assert((stdout + stderr).include?("components sourceUrl must be pinned to v2.10.2"), "floating Flux components URL was accepted")
   File.write(policy_path, original_policy)
 
   File.write(policy_path, original_policy.sub(Digest::SHA256.hexdigest(FIXTURE_INSTALL_ASSET), "f" * 64))
@@ -1540,7 +1540,7 @@ Dir.mktmpdir("flux-bootstrap-validation-test") do |temporary_root|
   assert((stdout + stderr).include?("duplicate gotk-components resource identity"), "duplicate Flux component identity was accepted")
   write_flux_bootstrap_fixture(temporary_root)
 
-  schema_path = File.join(temporary_root, ".github/schemas/flux/v2.9.3/v1.36.0-standalone-strict/gitrepository-source-v1.json")
+  schema_path = File.join(temporary_root, ".github/schemas/flux/v2.10.2/v1.36.0-standalone-strict/gitrepository-source-v1.json")
   changed_schema = "{ }\n"
   File.write(schema_path, changed_schema)
   changed_schema_sha = Digest::SHA256.hexdigest(changed_schema)
