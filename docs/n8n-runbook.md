@@ -13,7 +13,8 @@ merge すると Flux が既存 Helm release を adopt し、Helm reconcile が�
 - Image: `n8nio/n8n:1.85.1@sha256:73c40a7fc6106e22d80ba48f753d991a7a9752b15a1b215a8a301b131badebf3`（ライブ imageID。Helm values の tag は空だったので digest をピンした）
 - Service: LoadBalancer `192.168.11.207`、annotation `metallb.universe.tf/loadBalancerIPs`
 - Ingress: `n8n.takutk.com`（class なし）
-- PVC: `n8n-pvc`、`nfs-client`、5Gi、RWO、Bound
+- PVC: `n8n-data-ssd`（`ssd`、2026-12-27に `n8n-pvc` のNFSから移行。n8n 2.x以降のSQLiteはWALモード固定で、NFSでは非対応のため）
+- Backup: CronJob `n8n-data-backup` が毎日04:20に `n8n-data-backup`（NFS）へ保存し、7世代残す。暗号鍵を含む
 - ExternalSecret: `n8n-key` → GSM `n8n-key`（Helm `extraManifests`。Secret 値は未比較）
 - 実行モード: `regular`（2026-12-26 に queue mode から変更。Redis は使わない）
 - Deployments: `n8n` のみ（DB が SQLite のため 1 Pod で動かす）

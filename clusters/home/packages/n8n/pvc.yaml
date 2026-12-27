@@ -10,3 +10,18 @@ spec:
     requests:
       storage: 5Gi
   storageClassName: nfs-client
+---
+# n8n 2.x always runs SQLite in WAL mode, which is not supported on NFS, so the
+# live data sits on the worker SSD. n8n-pvc stays as the pre-2.x copy.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n-data-ssd
+  namespace: n8n
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: ssd

@@ -569,6 +569,18 @@ fluxActivation:
           kind: PersistentVolumeClaim
           namespace: n8n
           name: n8n-pvc
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: n8n
+          name: n8n-data-ssd
+        - apiVersion: v1
+          kind: PersistentVolumeClaim
+          namespace: n8n
+          name: n8n-data-backup
+        - apiVersion: batch/v1
+          kind: CronJob
+          namespace: n8n
+          name: n8n-data-backup
         - apiVersion: helm.toolkit.fluxcd.io/v2
           kind: HelmRelease
           namespace: n8n

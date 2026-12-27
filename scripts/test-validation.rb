@@ -1674,7 +1674,7 @@ end
 def test_n8n_preparation_contract
   package_root = File.join(ROOT, "clusters/home/packages/n8n")
   package_kustomization = YAML.safe_load(File.read(File.join(package_root, "kustomization.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
-  assert(package_kustomization["resources"] == ["namespace.yaml", "helmrepository.yaml", "pvc.yaml", "helmrelease.yaml"], "n8n package composition drifted")
+  assert(package_kustomization["resources"] == ["namespace.yaml", "helmrepository.yaml", "pvc.yaml", "backup.yaml", "helmrelease.yaml"], "n8n package composition drifted")
 
   helm = YAML.safe_load(File.read(File.join(package_root, "helmrelease.yaml")), permitted_classes: [], permitted_symbols: [], aliases: false)
   assert(helm.dig("spec", "suspend") == false, "n8n HelmRelease must run at app-active")
@@ -1691,7 +1691,7 @@ def test_n8n_preparation_contract
   assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+\.\d+@sha256:[0-9a-f]{64}\z/), "n8n image must be pinned by version and digest")
   assert(helm.dig("spec", "values", "main", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.207", "n8n MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "n8n adopt flag drifted")
-  assert(helm.dig("spec", "values", "main", "persistence", "existingClaim") == "n8n-pvc", "n8n main PVC drifted")
+  assert(helm.dig("spec", "values", "main", "persistence", "existingClaim") == "n8n-data-ssd", "n8n main PVC drifted")
   assert(helm.dig("spec", "values", "webhook", "enabled") == false, "n8n webhook must stay disabled in single-pod mode")
   assert(helm.dig("spec", "values", "worker", "enabled") == false, "n8n worker must stay disabled in single-pod mode")
 
@@ -1707,7 +1707,10 @@ def test_n8n_preparation_contract
   identities = resources.map { |resource| [resource["apiVersion"], resource["kind"], resource.dig("metadata", "namespace").to_s, resource.dig("metadata", "name")].join("/") }
   assert(identities == [
     "v1/Namespace//n8n",
+    "v1/PersistentVolumeClaim/n8n/n8n-data-backup",
+    "v1/PersistentVolumeClaim/n8n/n8n-data-ssd",
     "v1/PersistentVolumeClaim/n8n/n8n-pvc",
+    "batch/v1/CronJob/n8n/n8n-data-backup",
     "helm.toolkit.fluxcd.io/v2/HelmRelease/n8n/n8n",
     "source.toolkit.fluxcd.io/v1/HelmRepository/flux-system/n8n"
   ], "n8n package resource inventory drifted")
