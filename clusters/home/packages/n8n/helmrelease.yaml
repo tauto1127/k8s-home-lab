@@ -97,10 +97,8 @@ spec:
       extraEnv:
         EXECUTIONS_MODE:
           value: "regular"
-        WEBHOOK_URL:
+        N8N_WEBHOOK_URL:
           value: https://n8n.takutk.com
-        N8N_RUNNERS_ENABLED:
-          value: "true"
         N8N_COMMUNITY_PACKAGES_ENABLED:
           value: "true"
         N8N_METRICS:
