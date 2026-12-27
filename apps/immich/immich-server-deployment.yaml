@@ -42,6 +42,9 @@ spec:
                 configMapKeyRef:
                   key: DB_USERNAME
                   name: env
+            # Matches the media location stored in the database.
+            - name: IMMICH_MEDIA_LOCATION
+              value: /usr/src/app/upload
             - name: UPLOAD_LOCATION
               valueFrom:
                 configMapKeyRef:
@@ -57,7 +60,7 @@ spec:
                 configMapKeyRef:
                   key: DB_HOSTNAME
                   name: env
-          image: ghcr.io/immich-app/immich-server:v2.7.5
+          image: ghcr.io/immich-app/immich-server:v3.4.3
           name: immich-server
           ports:
             - containerPort: 2283
