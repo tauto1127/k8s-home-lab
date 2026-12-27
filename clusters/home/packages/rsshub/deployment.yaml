@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rsshub
-          image: docker.io/diygod/rsshub:2026-12-22@sha256:851496e8e1adaa92bdf063dc1efdf8d426eb1527c83ff260e80fce057da574c9
+          image: docker.io/diygod/rsshub:2026-12-22@sha256:d09ed671ae2e819f3f2b54eb58da34718d81abc6a02c44f7de55ffec326469d3
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
