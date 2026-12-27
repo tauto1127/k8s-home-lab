@@ -2,10 +2,7 @@ excludedManifests: []
 
 migrationPendingManifests: []
 
-floatingImages:
-  - path: apps/immich/immich-machine-learning-deployment.yaml
-    image: ghcr.io/immich-app/immich-machine-learning:release
-    reason: Pin only after the live image digest and server compatibility are verified.
+floatingImages: []
 
 clusterAdminBindings:
   - path: clusters/home/flux-system/gotk-components.yaml
@@ -14,11 +11,6 @@ clusterAdminBindings:
     reason: Official Flux v2.9.3 cluster reconciler binding; the complete generated bundle is checksum-pinned, bootstrap application requires separate approval, and the RBAC posture must be reviewed again before workload activation.
 
 renderedFloatingImages:
-  - namespace: immich
-    kind: Deployment
-    name: immich-machine-learning
-    image: ghcr.io/immich-app/immich-machine-learning:release
-    reason: Pin only after the live image digest and server compatibility are verified.
   - namespace: default
     kind: Pod
     name: n8n-test-connection
