@@ -897,7 +897,7 @@ fluxActivation:
         name: grafana
       chart:
         name: k8s-monitoring
-        version: 3.5.3
+        version: 4.6.4
         repository:
           apiVersion: source.toolkit.fluxcd.io/v1
           kind: HelmRepository

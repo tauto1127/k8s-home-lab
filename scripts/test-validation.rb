@@ -1818,7 +1818,7 @@ def test_grafana_preparation_contract
   assert(helm.dig("spec", "install", "crds") == "Skip", "Grafana install.crds must be Skip")
   assert(helm.dig("spec", "upgrade", "crds") == "Skip", "Grafana upgrade.crds must be Skip")
   assert(helm.dig("spec", "chart", "spec", "chart") == "k8s-monitoring", "Grafana chart name drifted")
-  assert(helm.dig("spec", "chart", "spec", "version") == "3.5.3", "Grafana chart version drifted")
+  assert(helm.dig("spec", "chart", "spec", "version") == "4.6.4", "Grafana chart version drifted")
   assert(helm.dig("spec", "chart", "spec", "sourceRef") == {
     "kind" => "HelmRepository",
     "name" => "grafana",
@@ -1826,22 +1826,23 @@ def test_grafana_preparation_contract
   }, "Grafana chart sourceRef drifted")
   assert(helm.dig("spec", "releaseName") == "grafana-k8s-monitoring", "Grafana releaseName drifted")
   destinations = helm.dig("spec", "values", "destinations")
-  assert(destinations.is_a?(Array) && destinations.map { |destination| destination["name"] } == ["grafana-cloud-metrics", "grafana-cloud-logs", "gc-otlp-endpoint"], "Grafana destination names drifted")
+  assert(destinations.is_a?(Hash) && destinations.keys == ["grafana-cloud-metrics", "grafana-cloud-logs", "gc-otlp-endpoint"], "Grafana destination names drifted")
   external_secret_ref = {"create" => false, "name" => "grafana-external-secrets", "namespace" => "grafana"}
-  destinations.each do |destination|
-    assert(destination["secret"] == external_secret_ref, "Grafana destination #{destination["name"]} must read the ESO-managed Secret")
+  destinations.each do |name, destination|
+    assert(destination["secret"] == external_secret_ref, "Grafana destination #{name} must read the ESO-managed Secret")
     assert(destination.dig("auth", "passwordKey") == "grafana", "Grafana destination passwordKey drifted")
     assert(!destination.dig("auth").key?("passwordFrom"), "Grafana destination passwordFrom is a raw Alloy expression, not a Secret name")
     assert(!destination.dig("auth").key?("password"), "Grafana destination must not store password literals")
     assert(destination.dig("auth", "usernameFrom").to_s.match?(/\A"\d+"\z/), "Grafana destination username must be a raw Alloy string literal")
   end
   %w[alloy-metrics alloy-singleton alloy-logs alloy-receiver].each do |collector|
-    remote_config = helm.dig("spec", "values", collector, "remoteConfig")
+    remote_config = helm.dig("spec", "values", "collectors", collector, "remoteConfig")
     auth = remote_config.is_a?(Hash) ? remote_config["auth"] : nil
     assert(remote_config["secret"] == external_secret_ref, "Grafana #{collector} remoteConfig must read the ESO-managed Secret")
     assert(auth.is_a?(Hash) && auth["passwordKey"] == "grafana" && !auth.key?("passwordFrom"), "Grafana #{collector} remoteConfig must use passwordKey grafana")
     assert(!auth.key?("password"), "Grafana #{collector} remoteConfig must not store password literals")
-    api_key_env = Array(helm.dig("spec", "values", collector, "alloy", "extraEnv")).find { |env| env["name"] == "GCLOUD_RW_API_KEY" }
+    assert(remote_config["collectorIdFrom"] == 'sys.env("GCLOUD_FM_COLLECTOR_ID")', "Grafana #{collector} must set a unique Fleet Management collector ID")
+    api_key_env = Array(helm.dig("spec", "values", "collectors", collector, "alloy", "extraEnv")).find { |env| env["name"] == "GCLOUD_RW_API_KEY" }
     assert(api_key_env&.dig("valueFrom", "secretKeyRef") == {"name" => "grafana-external-secrets", "key" => "grafana"}, "Grafana #{collector} GCLOUD_RW_API_KEY must come from the ESO-managed Secret")
   end
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "Grafana adopt flag drifted")
