@@ -113,7 +113,7 @@ ESO_CONTROLLER_ACTIVATION_CONTRACT = {
     },
     "chart" => {
       "name" => "external-secrets",
-      "version" => "0.20.4",
+      "version" => "3.0.0",
       "repository" => {
         "apiVersion" => "source.toolkit.fluxcd.io/v1",
         "kind" => "HelmRepository",
@@ -122,12 +122,12 @@ ESO_CONTROLLER_ACTIVATION_CONTRACT = {
         "url" => "https://charts.external-secrets.io"
       },
       "artifact" => {
-        "url" => "https://github.com/external-secrets/external-secrets/releases/download/helm-chart-0.20.4/external-secrets-0.20.4.tgz",
-        "sha256" => "2d2f5bb4eb8d9cbe1f6d5d9673984c334cb363029498fe328d6c0e60fc47e7ea",
+        "url" => "https://github.com/external-secrets/external-secrets/releases/download/helm-chart-3.0.0/external-secrets-3.0.0.tgz",
+        "sha256" => "94fd12937d82a2c26b809b1bf4b1d1425f89ee10d9e9ff420d45891f3cbed56a",
         "crdTemplates" => {
           "pathPrefix" => "external-secrets/templates/crds/",
-          "count" => 23,
-          "sha256" => "51dbe482afd6f8851e6693859e183f79527035615fccf4dacc9b49eb683ed495"
+          "count" => 25,
+          "sha256" => "b3a172b352a106ef5ea4b0c7a43217cdc407c71101c57e9e290f0be0f261f08d"
         }
       }
     },
