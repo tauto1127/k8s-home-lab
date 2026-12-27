@@ -64,7 +64,7 @@ spec:
                 configMapKeyRef:
                   key: REDIS_HOSTNAME
                   name: env
-          image: ghcr.io/immich-app/immich-machine-learning:v3.4.3
+          image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
           name: immich-machine-learning
           volumeMounts:
             - mountPath: /cache
