@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
   - ../../../../middlewares/metallb-native
 patches:
-  # MetalLB rotates both the webhook certificate and the conversion CA.
+  # MetalLB generates and rotates the webhook certificate.
   - patch: |-
       $patch: delete
       apiVersion: v1
@@ -11,12 +11,6 @@ patches:
       metadata:
         name: metallb-webhook-cert
         namespace: metallb-system
-  - target:
-      kind: CustomResourceDefinition
-      name: bgppeers\.metallb\.io
-    patch: |-
-      - op: remove
-        path: /spec/conversion/webhook/clientConfig/caBundle
   # Keep the existing Pod templates intact during adoption.
   - target:
       kind: Deployment|DaemonSet
