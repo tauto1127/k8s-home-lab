@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-flux_schema_root="${repo_root}/.github/schemas/flux/v2.9.3"
+flux_schema_root="${repo_root}/.github/schemas/flux/v2.10.2"
 render_root="$(mktemp -d)"
 sanitized_root="$(mktemp -d)"
 

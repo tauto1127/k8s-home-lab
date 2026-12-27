@@ -47,7 +47,7 @@ PVC、PV、namespace、CRD、privileged bindingは、初回移行時に
 | `middlewares/pg-operator/**` | flux-candidate | operatorとBarman pluginの入力。生成されるresourceはGitの直接の入力ではない。 |
 | `middlewares/pg/*.yaml` | flux-candidate | CloudNativePG custom resourceとExternalSecrets。以前inlineで定義していたapp-user Secretは、liveと一致するExternalSecret spec（2026-09-05時点で`Ready=True`、`SecretSynced`）に置き換えた。 |
 | `middlewares/redis/helmfile.yaml` | migration-pending | render結果と比較してから変換する。以前あった空のYAML placeholderは削除済み。 |
-| `clusters/home/flux-system/gotk-components.yaml` | bootstrap | Flux `v2.9.3`のCRD/controller/RBAC。生成物とupstream bytesのSHA256をpolicyで検証し、公式bundleの`cluster-admin`付与を含むcluster適用は別承認とする。 |
+| `clusters/home/flux-system/gotk-components.yaml` | bootstrap | Flux `v2.10.2`のCRD/controller/RBAC。生成物とupstream bytesのSHA256をpolicyで検証し、公式bundleの`cluster-admin`付与を含むcluster適用は別承認とする。 |
 | `clusters/home/flux-system/gotk-sync.yaml` | bootstrap | public GitRepositoryとactive root Kustomization。rootは`flux-system/`だけをcomposeし、`packages/`を直接所有しない。 |
 | `clusters/home/flux-system/sync.yaml` | flux-managed | パッケージの同期と依存関係を定義。既定は `prune: false`。rsshubのみ `prune: true`（段階的に拡大する）。 |
 | `clusters/home/packages/newspicks-to-reader/*`, `clusters/home/flux-system/sync.yaml` | migration-pending | newspicks-to-reader app-active package。新規 workload。外側Kustomizationは`suspend: false`、`prune: false`。raw Deployment 2本（ingest / fulltext）、PVC、ExternalSecret、Ingress。imageは`ghcr.io/tauto1127/newspicks-to-reader:0.1.0@sha256:917378f6244b9d8b15f41d3ed28319cd9155da2f62cc9ea1ca5e05b8b849b360`。GHCR private のため imagePullSecret と remote key 3 件が前提。 |

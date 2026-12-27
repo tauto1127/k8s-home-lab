@@ -1,5 +1,143 @@
 {
   "definitions": {
+    "notification.toolkit.fluxcd.io.v1.Alert": {
+      "description": "Alert is the Schema for the alerts API",
+      "properties": {
+        "apiVersion": {
+          "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+          "type": "string",
+          "enum": [
+            "notification.toolkit.fluxcd.io/v1"
+          ]
+        },
+        "kind": {
+          "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+          "type": "string",
+          "enum": [
+            "Alert"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "spec": {
+          "description": "AlertSpec defines an alerting rule for events involving a list of objects.",
+          "properties": {
+            "eventMetadata": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "EventMetadata adds metadata to events. Sources, from lowest to highest precedence:\n`event.toolkit.fluxcd.io/` annotations on the involved object, Alert `.spec.eventMetadata`,\nand controller-defined `<controller group>.toolkit.fluxcd.io/` event metadata.\nHigher precedence wins; conflicts produce an info log and a Warning Event.\nSee the Alert API docs (Event metadata section).",
+              "type": "object"
+            },
+            "eventSeverity": {
+              "default": "info",
+              "description": "EventSeverity specifies how to filter events based on severity.\nIf set to 'info' no events will be filtered.",
+              "enum": [
+                "info",
+                "error"
+              ],
+              "type": "string"
+            },
+            "eventSources": {
+              "description": "EventSources specifies how to filter events based\non the involved object kind, name and namespace.",
+              "items": {
+                "description": "CrossNamespaceObjectReference contains enough information to let you locate the\ntyped referenced object at cluster level",
+                "properties": {
+                  "apiVersion": {
+                    "description": "API version of the referent",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "Kind of the referent",
+                    "enum": [
+                      "Bucket",
+                      "GitRepository",
+                      "Kustomization",
+                      "HelmRelease",
+                      "HelmChart",
+                      "HelmRepository",
+                      "ImageRepository",
+                      "ImagePolicy",
+                      "ImageUpdateAutomation",
+                      "OCIRepository",
+                      "ArtifactGenerator",
+                      "ExternalArtifact"
+                    ],
+                    "type": "string"
+                  },
+                  "matchLabels": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "description": "MatchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels\nmap is equivalent to an element of matchExpressions, whose key field is \"key\", the\noperator is \"In\", and the values array contains only \"value\". The requirements are ANDed.\nMatchLabels requires the name to be set to `*`.",
+                    "type": "object"
+                  },
+                  "name": {
+                    "description": "Name of the referent\nIf multiple resources are targeted `*` may be set.",
+                    "maxLength": 253,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "namespace": {
+                    "description": "Namespace of the referent",
+                    "maxLength": 253,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "type": "object",
+                "additionalProperties": false
+              },
+              "type": "array"
+            },
+            "exclusionList": {
+              "description": "ExclusionList specifies a list of Golang regular expressions\nto be used for excluding messages.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "inclusionList": {
+              "description": "InclusionList specifies a list of Golang regular expressions\nto be used for including messages.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "providerRef": {
+              "description": "ProviderRef specifies which Provider this Alert should use.",
+              "properties": {
+                "name": {
+                  "description": "Name of the referent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            },
+            "suspend": {
+              "description": "Suspend tells the controller to suspend subsequent\nevents handling for this Alert.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "eventSources",
+            "providerRef"
+          ],
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "type": "object"
+    },
     "notification.toolkit.fluxcd.io.v1beta3.Alert": {
       "description": "Alert is the Schema for the alerts API",
       "properties": {
@@ -178,6 +316,7 @@
                         "exclude": {
                           "description": "Exclude specifies a list of glob patterns to exclude\nfiles and dirs matched by the 'From' field. Patterns are matched\nagainst paths relative to the source alias root or to the non-glob\nprefix of 'From'. Patterns without a separator (e.g. \"*.md\") match\nthe file name at any depth.",
                           "items": {
+                            "maxLength": 1024,
                             "type": "string"
                           },
                           "maxItems": 100,
@@ -189,6 +328,10 @@
                           "minLength": 1,
                           "pattern": "^@([a-z0-9]([a-z0-9_-]*[a-z0-9])?)/(.*)$",
                           "type": "string"
+                        },
+                        "optional": {
+                          "description": "Optional, when set to true, allows the copy operation to silently\nskip when the source path or glob pattern matches no files.\nWhen false (default), the reconciliation fails with an error if\nno files are matched.",
+                          "type": "boolean"
                         },
                         "strategy": {
                           "description": "Strategy specifies the copy strategy to use.\n'Overwrite' will overwrite existing files in the destination.\n'Merge' is for merging YAML files using Helm values merge strategy.\n'Extract' is for extracting the contents of tarball archives (.tar.gz, .tgz)\nWhen using glob patterns, non-tarball files are silently skipped. For single file sources,\nthe file must be a tarball or an error is returned. Directories are not supported.\nIf not specified, defaults to 'Overwrite'.",
@@ -203,7 +346,7 @@
                           "description": "To specifies the destination path within the artifact.\nThe format is \"@artifact/path\", the alias \"artifact\"\nrefers to the root path of the generated artifact. When pathPattern\nis set, the path may use capture placeholders such as \"{app}\".",
                           "maxLength": 1024,
                           "minLength": 1,
-                          "pattern": "^@(artifact)/(.*)$",
+                          "pattern": "^@artifact/([^/]{0,1}|[^./][^/]|[.][^./]|[^/]{3,})(/([^/]{0,1}|[^./][^/]|[.][^./]|[^/]{3,}))*$",
                           "type": "string"
                         }
                       },
@@ -217,10 +360,21 @@
                     "minItems": 1,
                     "type": "array"
                   },
-                  "name": {
-                    "description": "Name is the name of the generated artifact.\nWhen pathPattern is set, this field may use capture placeholders such as \"{app}\".",
-                    "maxLength": 253,
+                  "inputsFrom": {
+                    "description": "InputsFrom specifies a source path to a YAML file whose contents are\nexported in the ExternalArtifact .status.exportedInputs field.\nThe format is \"@<alias>/<path>\", where <alias> references a source or\n\"artifact\" for the generated artifact itself. When pathPattern is set,\nthe path may use capture placeholders such as \"{module}\".",
+                    "maxLength": 1024,
                     "minLength": 1,
+                    "pattern": "^@([a-z0-9]([a-z0-9_-]*[a-z0-9])?)/(.*)$",
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Name is the name of the generated artifact.\nWhen pathPattern is set, this field may use capture placeholders such as \"{app}\".\nThe maximum length accommodates capture placeholders; the effective\nlimits are enforced by the CEL validation when pathPattern is not set.",
+                    "maxLength": 1024,
+                    "type": "string"
+                  },
+                  "namespace": {
+                    "description": "Namespace is the namespace of the generated artifact.\nIf not provided, defaults to the same namespace as the ArtifactGenerator.\nWhen pathPattern is set, this field may use capture placeholders such as \"{app}\".\nThe credentials used to reconcile the artifact are described in\n.spec.serviceAccountName: an explicit ServiceAccount applies to every\ngenerated artifact, while the --default-service-account flag only applies\nto artifacts in a namespace other than the ArtifactGenerator namespace.\nThe maximum length accommodates capture placeholders; the effective\nlimits are enforced by the CEL validation when pathPattern is not set.",
+                    "maxLength": 1024,
                     "type": "string"
                   },
                   "originRevision": {
@@ -268,10 +422,134 @@
               "type": "object",
               "additionalProperties": false
             },
+            "managedNamespaces": {
+              "description": "ManagedNamespaces defines how the controller manages the namespaces\ntargeted by the generated artifacts. When omitted, the target namespaces\nare unmanaged: they must already exist and are left untouched.",
+              "properties": {
+                "allowedNames": {
+                  "description": "AllowedNames is a list of CEL expressions that define the set of\nnamespaces the ArtifactGenerator agrees to manage. Each expression\nreceives the namespace name through the 'ns' string variable and must\nreturn a boolean. A namespace is managed only when at least one\nexpression returns true. The 'default', 'kube-system', 'kube-public'\nand 'flux-system' namespaces are always rejected, regardless of the\nexpressions.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "metadata": {
+                  "description": "Metadata defines how the metadata of the desired namespaces is built,\non top of .spec.commonMetadata.",
+                  "properties": {
+                    "from": {
+                      "description": "From is a list of metadata operations applied in order to the desired\nnamespaces, on top of .spec.commonMetadata and .fromSource.",
+                      "items": {
+                        "description": "NamespaceMetadataFrom defines a metadata operation applied to a desired\nnamespace.",
+                        "properties": {
+                          "annotations": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Annotations to be applied to the namespace.",
+                            "type": "object"
+                          },
+                          "labels": {
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Labels to be applied to the namespace.",
+                            "type": "object"
+                          },
+                          "namespace": {
+                            "description": "Namespace is the name of the desired namespace the metadata applies to,\nor '*' to apply the metadata to all desired namespaces.",
+                            "maxLength": 63,
+                            "pattern": "^(\\*|[a-z0-9]([-a-z0-9]*[a-z0-9])?)$",
+                            "type": "string"
+                          },
+                          "strategy": {
+                            "description": "Strategy specifies how the labels and annotations are applied.\n'Reset' clears all the existing labels and annotations before applying\nthe ones defined in the operation (fields that are not set clear the\ncorresponding metadata), 'Override' merges the ones defined in the\noperation into the existing values, overriding existing keys, while\n'Merge' merges only the absent keys, preserving existing values.",
+                            "enum": [
+                              "Reset",
+                              "Override",
+                              "Merge"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "namespace",
+                          "strategy"
+                        ],
+                        "type": "object",
+                        "additionalProperties": false
+                      },
+                      "type": "array"
+                    },
+                    "fromSource": {
+                      "description": "FromSource sources namespace metadata from a NamespaceMetadata file\ninside a source artifact.",
+                      "properties": {
+                        "allowedAnnotations": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "AllowedAnnotations is a schema for the annotations that the\nNamespaceMetadata file is allowed to set. Each key is an annotation key\nand each value is a CEL expression that receives the annotation value\nthrough the 'value' string variable and must return a boolean.\nAnnotations whose key is not present in this map are ignored, while\nannotations whose value does not satisfy the respective expression are\nrejected.\nThe expressions are compiled, so a malformed expression or one that\ndoes not return a boolean fails validation at the start of the\nreconciliation.",
+                          "type": "object"
+                        },
+                        "allowedLabels": {
+                          "additionalProperties": {
+                            "type": "string"
+                          },
+                          "description": "AllowedLabels is a schema for the labels that the NamespaceMetadata\nfile is allowed to set. Each key is a label key and each value is a\nCEL expression that receives the label value through the 'value' string\nvariable and must return a boolean. Labels whose key is not present in\nthis map are ignored, while labels whose value does not satisfy the\nrespective expression are rejected.\nThe expressions are compiled, so a malformed expression or one that\ndoes not return a boolean fails validation at the start of the\nreconciliation.",
+                          "type": "object"
+                        },
+                        "path": {
+                          "description": "Path is the path to the NamespaceMetadata file inside a source artifact,\nin the format \"@<alias>/<path>\". When pathPattern is set, the path may\nuse capture placeholders such as \"{namespace}\". Only namespace-level\ncaptures are allowed, so that every artifact targeting a namespace\nresolves to the same file.",
+                          "maxLength": 1024,
+                          "minLength": 1,
+                          "pattern": "^@([a-z0-9]([a-z0-9_-]*[a-z0-9])?)/(.*)$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "path"
+                      ],
+                      "type": "object",
+                      "x-kubernetes-validations": [
+                        {
+                          "message": "at least one annotation or label must be set",
+                          "rule": "(has(self.allowedAnnotations) && size(self.allowedAnnotations) > 0) || (has(self.allowedLabels) && size(self.allowedLabels) > 0)"
+                        }
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "type": "object",
+                  "x-kubernetes-validations": [
+                    {
+                      "message": "either fromSource or at least one from operation must be set",
+                      "rule": "has(self.fromSource) || (has(self.from) && size(self.from) > 0)"
+                    }
+                  ],
+                  "additionalProperties": false
+                },
+                "prune": {
+                  "description": "Prune specifies whether the controller deletes managed namespaces that\nare no longer targeted by any generated artifact, or when the\nArtifactGenerator is deleted.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowedNames",
+                "prune"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            },
             "pathPattern": {
               "description": "PathPattern specifies a directory traversal pattern to match within the sources.\nThe format is \"@<alias>/<pattern>\". Named captures in the pattern (e.g. \"{app}\")\ncan be used as placeholders in OutputArtifacts fields.",
               "maxLength": 1024,
               "pattern": "^@([a-z0-9]([a-z0-9_-]*[a-z0-9])?)/(.*)$",
+              "type": "string"
+            },
+            "serviceAccountName": {
+              "description": "ServiceAccountName is the name of the ServiceAccount used to authorize\nthe reconciliation of the generated ExternalArtifacts and the managed\nNamespaces. The name is resolved in the ArtifactGenerator namespace. When\nspecified, the controller checks this ServiceAccount with\nSubjectAccessReview for every namespace targeted by the generated\nExternalArtifacts, including the ArtifactGenerator namespace, and its\nRBAC bindings determine the namespaces in which they can be created,\nupdated and deleted.\nWhen not specified, the controller uses its own credentials for\nExternalArtifacts in the ArtifactGenerator namespace, and the\nServiceAccount configured with the --default-service-account flag\n(when set) for artifacts targeting another namespace.\nNamespace management (.spec.managedNamespaces) always requires a\nServiceAccount for authorization, so either this field or the\n--default-service-account flag must be set; otherwise the reconciliation\nfails with a terminal error. The controller performs the namespace\noperations with its own credentials.",
+              "maxLength": 63,
+              "minLength": 1,
+              "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
               "type": "string"
             },
             "sources": {
@@ -331,7 +609,11 @@
           "x-kubernetes-validations": [
             {
               "message": "artifact names must be valid Kubernetes object names when pathPattern is not set",
-              "rule": "has(self.pathPattern) && size(self.pathPattern) > 0 || self.artifacts.all(a, a.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$'))"
+              "rule": "has(self.pathPattern) && size(self.pathPattern) > 0 || self.artifacts.all(a, a.name.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$') && a.name.size() <= 253)"
+            },
+            {
+              "message": "artifact namespaces must be valid Kubernetes namespaces when pathPattern is not set",
+              "rule": "has(self.pathPattern) && size(self.pathPattern) > 0 || self.artifacts.all(a, !has(a.__namespace__) || (a.__namespace__.matches('^[a-z0-9]([-a-z0-9]*[a-z0-9])?$') && a.__namespace__.size() <= 63))"
             }
           ],
           "additionalProperties": false
@@ -396,32 +678,38 @@
               "type": "array"
             },
             "inventory": {
-              "description": "Inventory contains the list of generated ExternalArtifact references.",
+              "description": "Inventory contains the list of objects managed by the ArtifactGenerator,\nsuch as the generated ExternalArtifacts and the managed Namespaces.",
               "items": {
-                "description": "ExternalArtifactReference contains the reference to a\ngenerated ExternalArtifact along with its digest.",
+                "description": "InventoryEntry contains a reference to an object managed by the\nArtifactGenerator, such as a generated ExternalArtifact or a managed\nNamespace.",
                 "properties": {
                   "digest": {
-                    "description": "Digest of the referent artifact.",
+                    "description": "Digest of the referent object. For generated artifacts this is the\nartifact content digest; for managed namespaces this is a digest of the\nmetadata applied by the controller.",
                     "type": "string"
                   },
                   "filename": {
                     "description": "Filename is the name of the artifact file.",
                     "type": "string"
                   },
+                  "kind": {
+                    "description": "Kind is the kind of the referent object.",
+                    "enum": [
+                      "ExternalArtifact",
+                      "Namespace"
+                    ],
+                    "type": "string"
+                  },
                   "name": {
-                    "description": "Name of the referent artifact.",
+                    "description": "Name of the referent object.",
                     "type": "string"
                   },
                   "namespace": {
-                    "description": "Namespace of the referent artifact.",
+                    "description": "Namespace of the referent object. Empty for cluster-scoped objects.",
                     "type": "string"
                   }
                 },
                 "required": [
                   "digest",
-                  "filename",
-                  "name",
-                  "namespace"
+                  "name"
                 ],
                 "type": "object",
                 "additionalProperties": false
@@ -549,7 +837,7 @@
               "additionalProperties": false
             },
             "serviceAccountName": {
-              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe bucket. This field is only supported for the 'gcp' and 'aws' providers.\nFor more information about workload identity:\nhttps://fluxcd.io/flux/components/source/buckets/#workload-identity",
+              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe bucket. This field is only supported for the 'gcp' and 'aws' providers.\nFor more information about object identity:\nhttps://fluxcd.io/flux/integrations/object-identity/",
               "type": "string"
             },
             "sts": {
@@ -947,6 +1235,13 @@
                 "additionalProperties": false
               },
               "type": "array"
+            },
+            "exportedInputs": {
+              "additionalProperties": {
+                "x-kubernetes-preserve-unknown-fields": true
+              },
+              "description": "ExportedInputs holds a map of structured data optionally extracted from the source resource.\nIt may be used, for example, by downstream consumers such as templating engines like\nResourceSet to consume these inputs for implementing templating logic.",
+              "type": "object"
             }
           },
           "type": "object",
@@ -1389,6 +1684,10 @@
               },
               "type": "array"
             },
+            "sourceVerificationFingerprint": {
+              "description": "SourceVerificationFingerprint is the fingerprint of the public keys used\nto verify the signature of the Git object(s) for the current Artifact.\nIt is used to detect changes to the verification policy, such as a key\nrotation, that require the current revision to be verified again.",
+              "type": "string"
+            },
             "sourceVerificationMode": {
               "description": "SourceVerificationMode is the last used verification mode indicating\nwhich Git object(s) have been verified.",
               "type": "string"
@@ -1729,8 +2028,16 @@
           "description": "HelmReleaseSpec defines the desired state of a Helm release.",
           "properties": {
             "chart": {
-              "description": "Chart defines the template of the v1.HelmChart that should be created\nfor this HelmRelease.",
+              "description": "Chart defines the template of the source object that should be\ncreated for this HelmRelease. The Kind field determines whether a\nsourcev1.HelmChart or sourcev1.OCIRepository is created.",
               "properties": {
+                "kind": {
+                  "description": "Kind is the kind of the source object generated from this template. Valid values:\n  - HelmChart (default): generates a source.toolkit.fluxcd.io/v1 HelmChart from\n    the HelmChartSpec-compatible fields under .spec.chart.spec. In particular,\n    .spec.chart.spec.chart and .spec.chart.spec.sourceRef are required.\n  - OCIRepository: generates a source.toolkit.fluxcd.io/v1 OCIRepository from\n    the OCIRepositorySpec fields under .spec.chart.spec. In particular,\n    .spec.chart.spec.url is required, and .spec.chart.spec.interval defaults\n    to .spec.interval (interval is required in a plain OCIRepository).\nUse OCIRepository for charts hosted in OCI registries; use HelmChart for\nHelmRepository, GitRepository or Bucket sources.",
+                  "enum": [
+                    "HelmChart",
+                    "OCIRepository"
+                  ],
+                  "type": "string"
+                },
                 "metadata": {
                   "description": "ObjectMeta holds the template for metadata like labels and annotations.",
                   "properties": {
@@ -1753,30 +2060,135 @@
                   "additionalProperties": false
                 },
                 "spec": {
-                  "description": "Spec holds the template for the v1.HelmChartSpec for this HelmRelease.",
+                  "description": "Spec holds the spec of the object generated for this HelmRelease.",
                   "properties": {
+                    "certSecretRef": {
+                      "description": "CertSecretRef can be given the name of a Secret containing\neither or both of\n\n- a PEM-encoded client certificate (`tls.crt`) and private\nkey (`tls.key`);\n- a PEM-encoded CA certificate (`ca.crt`)\n\nand whichever are supplied, will be used for connecting to the\nregistry. The client cert and key are useful if you are\nauthenticating with a certificate; the CA cert is useful if\nyou are using a self-signed server certificate. The Secret must\nbe of type `Opaque` or `kubernetes.io/tls`.",
+                      "properties": {
+                        "name": {
+                          "description": "Name of the referent.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object",
+                      "additionalProperties": false
+                    },
                     "chart": {
                       "description": "The name or path the Helm chart is available at in the SourceRef.",
                       "maxLength": 2048,
                       "minLength": 1,
                       "type": "string"
                     },
+                    "ignore": {
+                      "description": "Ignore overrides the set of excluded patterns in the .sourceignore format\n(which is the same as .gitignore). If not provided, a default will be used,\nconsult the documentation for your version to find out what those are.",
+                      "type": "string"
+                    },
                     "ignoreMissingValuesFiles": {
                       "description": "IgnoreMissingValuesFiles controls whether to silently ignore missing values files rather than failing.",
                       "type": "boolean"
                     },
+                    "insecure": {
+                      "description": "Insecure allows connecting to a non-TLS HTTP container registry.",
+                      "type": "boolean"
+                    },
                     "interval": {
-                      "description": "Interval at which to check the v1.Source for updates. Defaults to\n'HelmReleaseSpec.Interval'.",
+                      "description": "Interval at which the OCIRepository URL is checked for updates.\nThis interval is approximate and may be subject to jitter to ensure\nefficient use of resources.",
                       "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
                       "type": "string"
                     },
+                    "layerSelector": {
+                      "description": "LayerSelector specifies which layer should be extracted from the OCI artifact.\nWhen not specified, the first layer found in the artifact is selected.",
+                      "properties": {
+                        "mediaType": {
+                          "description": "MediaType specifies the OCI media type of the layer\nwhich should be extracted from the OCI Artifact. The\nfirst layer matching this type is selected.",
+                          "type": "string"
+                        },
+                        "operation": {
+                          "description": "Operation specifies how the selected layer should be processed.\nBy default, the layer compressed content is extracted to storage.\nWhen the operation is set to 'copy', the layer compressed content\nis persisted to storage as it is.",
+                          "enum": [
+                            "extract",
+                            "copy"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "type": "object",
+                      "additionalProperties": false
+                    },
+                    "provider": {
+                      "description": "The provider used for authentication, can be 'aws', 'azure', 'gcp' or 'generic'.\nWhen not specified, defaults to 'generic'.",
+                      "enum": [
+                        "generic",
+                        "aws",
+                        "azure",
+                        "gcp"
+                      ],
+                      "type": "string"
+                    },
+                    "proxySecretRef": {
+                      "description": "ProxySecretRef specifies the Secret containing the proxy configuration\nto use while communicating with the container registry.",
+                      "properties": {
+                        "name": {
+                          "description": "Name of the referent.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object",
+                      "additionalProperties": false
+                    },
                     "reconcileStrategy": {
-                      "default": "ChartVersion",
                       "description": "Determines what enables the creation of a new artifact. Valid values are\n('ChartVersion', 'Revision').\nSee the documentation of the values for an explanation on their behavior.\nDefaults to ChartVersion when omitted.",
                       "enum": [
                         "ChartVersion",
                         "Revision"
                       ],
+                      "type": "string"
+                    },
+                    "ref": {
+                      "description": "The OCI reference to pull and monitor for changes,\ndefaults to the latest tag.",
+                      "properties": {
+                        "digest": {
+                          "description": "Digest is the image digest to pull, takes precedence over SemVer.\nThe value should be in the format 'sha256:<HASH>'.",
+                          "type": "string"
+                        },
+                        "semver": {
+                          "description": "SemVer is the range of tags to pull selecting the latest within\nthe range, takes precedence over Tag.",
+                          "type": "string"
+                        },
+                        "semverFilter": {
+                          "description": "SemverFilter is a regex pattern to filter the tags within the SemVer range.",
+                          "type": "string"
+                        },
+                        "tag": {
+                          "description": "Tag is the image tag to pull, defaults to latest.",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object",
+                      "additionalProperties": false
+                    },
+                    "secretRef": {
+                      "description": "SecretRef contains the secret name containing the registry login\ncredentials to resolve image metadata.\nThe secret must be of type kubernetes.io/dockerconfigjson.",
+                      "properties": {
+                        "name": {
+                          "description": "Name of the referent.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ],
+                      "type": "object",
+                      "additionalProperties": false
+                    },
+                    "serviceAccountName": {
+                      "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe image pull, either with the pull secrets attached to the service account or with\nan object identity.\nFor more information about object identity:\nhttps://fluxcd.io/flux/integrations/object-identity/\nFor more information about image pull secrets:\nhttps://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account",
                       "type": "string"
                     },
                     "sourceRef": {
@@ -1815,6 +2227,20 @@
                       "type": "object",
                       "additionalProperties": false
                     },
+                    "suspend": {
+                      "description": "This flag tells the controller to suspend the reconciliation of this source.",
+                      "type": "boolean"
+                    },
+                    "timeout": {
+                      "description": "The timeout for remote OCI Repository operations like pulling, defaults to 60s.",
+                      "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m))+$",
+                      "type": "string"
+                    },
+                    "url": {
+                      "description": "URL is a reference to an OCI artifact repository hosted\non a remote container registry.",
+                      "pattern": "^oci://.*$",
+                      "type": "string"
+                    },
                     "valuesFiles": {
                       "description": "Alternative list of values files to use as the chart values (values.yaml\nis not included by default), expected to be a relative path in the SourceRef.\nValues files are merged in the order of this list with the last file overriding\nthe first. Ignored when omitted.",
                       "items": {
@@ -1823,11 +2249,34 @@
                       "type": "array"
                     },
                     "verify": {
-                      "description": "Verify contains the secret name containing the trusted public keys\nused to verify the signature and specifies which provider to use to check\nwhether OCI image is authentic.\nThis field is only supported for OCI sources.\nChart dependencies, which are not bundled in the umbrella chart artifact,\nare not verified.",
+                      "description": "Verify contains the secret name containing the trusted public keys\nused to verify the signature and specifies which provider to use to check\nwhether OCI image is authentic.",
                       "properties": {
+                        "matchOIDCIdentity": {
+                          "description": "MatchOIDCIdentity specifies the identity matching criteria to use\nwhile verifying an OCI artifact which was signed using Cosign keyless\nsigning. The artifact's identity is deemed to be verified if any of the\nspecified matchers match against the identity.",
+                          "items": {
+                            "description": "OIDCIdentityMatch specifies options for verifying the certificate identity,\ni.e. the issuer and the subject of the certificate.",
+                            "properties": {
+                              "issuer": {
+                                "description": "Issuer specifies the regex pattern to match against to verify\nthe OIDC issuer in the Fulcio certificate. The pattern must be a\nvalid Go regular expression.",
+                                "type": "string"
+                              },
+                              "subject": {
+                                "description": "Subject specifies the regex pattern to match against to verify\nthe identity subject in the Fulcio certificate. The pattern must\nbe a valid Go regular expression.",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "issuer",
+                              "subject"
+                            ],
+                            "type": "object",
+                            "additionalProperties": false
+                          },
+                          "type": "array"
+                        },
                         "provider": {
                           "default": "cosign",
-                          "description": "Provider specifies the technology used to sign the OCI Helm chart.",
+                          "description": "Provider specifies the technology used to sign the OCI Artifact.",
                           "enum": [
                             "cosign",
                             "notation"
@@ -1836,6 +2285,20 @@
                         },
                         "secretRef": {
                           "description": "SecretRef specifies the Kubernetes Secret containing the\ntrusted public keys.",
+                          "properties": {
+                            "name": {
+                              "description": "Name of the referent.",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object",
+                          "additionalProperties": false
+                        },
+                        "trustedRootSecretRef": {
+                          "description": "TrustedRootSecretRef specifies the Kubernetes Secret containing a\nSigstore trusted_root.json file. This enables verification against\nself-hosted Sigstore infrastructure (custom Fulcio CA, self-hosted\nRekor instance). The Secret must contain a key named \"trusted_root.json\".",
                           "properties": {
                             "name": {
                               "description": "Name of the referent.",
@@ -1856,15 +2319,10 @@
                       "additionalProperties": false
                     },
                     "version": {
-                      "default": "*",
-                      "description": "Version semver expression, ignored for charts from v1.GitRepository and\nv1beta2.Bucket sources. Defaults to latest when omitted.",
+                      "description": "Version semver expression, ignored for charts from v1.GitRepository and\nv1beta2.Bucket sources. Defaults to latest when omitted i.e. to '*'.",
                       "type": "string"
                     }
                   },
-                  "required": [
-                    "chart",
-                    "sourceRef"
-                  ],
                   "type": "object",
                   "additionalProperties": false
                 }
@@ -1873,6 +2331,44 @@
                 "spec"
               ],
               "type": "object",
+              "x-kubernetes-validations": [
+                {
+                  "message": "chart.spec.url must be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || (has(self.spec.url) && size(self.spec.url) > 0)"
+                },
+                {
+                  "message": "chart.spec.url requires chart.kind: 'OCIRepository'; for a HelmChart template set spec.chart and spec.sourceRef instead",
+                  "rule": "!has(self.spec.url) || (has(self.kind) && self.kind == 'OCIRepository')"
+                },
+                {
+                  "message": "chart.spec.chart and chart.spec.sourceRef must be set when chart.kind is not 'OCIRepository'",
+                  "rule": "(has(self.kind) && self.kind == 'OCIRepository') || (has(self.spec.chart) && has(self.spec.sourceRef))"
+                },
+                {
+                  "message": "chart.spec.chart cannot be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.chart)"
+                },
+                {
+                  "message": "chart.spec.version cannot be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.version) || self.spec.version == '*'"
+                },
+                {
+                  "message": "chart.spec.sourceRef cannot be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.sourceRef)"
+                },
+                {
+                  "message": "chart.spec.reconcileStrategy cannot be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.reconcileStrategy) || self.spec.reconcileStrategy == 'ChartVersion'"
+                },
+                {
+                  "message": "chart.spec.valuesFiles cannot be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.valuesFiles)"
+                },
+                {
+                  "message": "chart.spec.ignoreMissingValuesFiles cannot be set when chart.kind is 'OCIRepository'",
+                  "rule": "!has(self.kind) || self.kind != 'OCIRepository' || !has(self.spec.ignoreMissingValuesFiles)"
+                }
+              ],
               "additionalProperties": false
             },
             "chartRef": {
@@ -2180,10 +2676,10 @@
               "type": "string"
             },
             "kubeConfig": {
-              "description": "KubeConfig for reconciling the HelmRelease on a remote cluster.\nWhen used in combination with HelmReleaseSpec.ServiceAccountName,\nforces the controller to act on behalf of that Service Account at the\ntarget cluster.\nIf the --default-service-account flag is set, its value will be used as\na controller level fallback for when HelmReleaseSpec.ServiceAccountName\nis empty.",
+              "description": "KubeConfig for reconciling the HelmRelease on a remote cluster.\nWhen used in combination with HelmReleaseSpec.ServiceAccountName,\nforces the controller to act on behalf of that Service Account at the\ntarget cluster.\nIf the --default-service-account flag is set, its value will be used as\nthe default for HelmReleaseSpec.ServiceAccountName when it is empty.",
               "properties": {
                 "configMapRef": {
-                  "description": "ConfigMapRef holds an optional name of a ConfigMap that contains\nthe following keys:\n\n- `provider`: the provider to use. One of `aws`, `azure`, `gcp`, or\n   `generic`. Required.\n- `cluster`: the fully qualified resource name of the Kubernetes\n   cluster in the cloud provider API. Not used by the `generic`\n   provider. Required when one of `address` or `ca.crt` is not set.\n- `address`: the address of the Kubernetes API server. Required\n   for `generic`. For the other providers, if not specified, the\n   first address in the cluster resource will be used, and if\n   specified, it must match one of the addresses in the cluster\n   resource.\n   If audiences is not set, will be used as the audience for the\n   `generic` provider.\n- `ca.crt`: the optional PEM-encoded CA certificate for the\n   Kubernetes API server. If not set, the controller will use the\n   CA certificate from the cluster resource.\n- `audiences`: the optional audiences as a list of\n   line-break-separated strings for the Kubernetes ServiceAccount\n   token. Defaults to the `address` for the `generic` provider, or\n   to specific values for the other providers depending on the\n   provider.\n-  `serviceAccountName`: the optional name of the Kubernetes\n   ServiceAccount in the same namespace that should be used\n   for authentication. If not specified, the controller\n   ServiceAccount will be used.\n\nMutually exclusive with SecretRef.",
+                  "description": "ConfigMapRef holds an optional name of a ConfigMap that contains\nthe following keys:\n\n- `provider`: the provider to use. One of `aws`, `azure`, `gcp`, or\n   `generic`. Required.\n- `cluster`: the fully qualified resource name of the Kubernetes\n   cluster in the cloud provider API. Not used by the `generic`\n   provider. Required when one of `address` or `ca.crt` is not set.\n- `address`: the address of the Kubernetes API server. Required\n   for `generic`. For the other providers, if not specified, the\n   first address in the cluster resource will be used, and if\n   specified, it must match one of the addresses in the cluster\n   resource.\n   If audiences is not set, will be used as the audience for the\n   `generic` provider.\n- `ca.crt`: the optional PEM-encoded CA certificate for the\n   Kubernetes API server. If not set, the controller will use the\n   CA certificate from the cluster resource.\n-  `serviceAccountName`: the optional name of the Kubernetes\n   ServiceAccount in the same namespace that should be used\n   for authentication. If not specified, the controller\n   ServiceAccount will be used.\n- `audiences`: the optional audiences as a list of string separated by\n   commas and/or whitespaces/newlines for the Kubernetes ServiceAccount\n   token. Defaults to the `address` for the `generic` provider, or\n   to specific values for the other providers depending on the\n   provider.\n\nMutually exclusive with SecretRef.",
                   "properties": {
                     "name": {
                       "description": "Name of the referent.",
@@ -2219,11 +2715,7 @@
               "x-kubernetes-validations": [
                 {
                   "message": "exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef must be specified",
-                  "rule": "has(self.configMapRef) || has(self.secretRef)"
-                },
-                {
-                  "message": "exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef must be specified",
-                  "rule": "!has(self.configMapRef) || !has(self.secretRef)"
+                  "rule": "has(self.configMapRef) != has(self.secretRef)"
                 }
               ],
               "additionalProperties": false
@@ -2784,7 +3276,7 @@
               "type": "integer"
             },
             "helmChart": {
-              "description": "HelmChart is the namespaced name of the HelmChart resource created by\nthe controller for the HelmRelease.",
+              "description": "HelmChart is the namespaced name of the HelmChart resource created by\nthe controller for the HelmRelease, in the format '<namespace>/<name>',\nor the typed and namespaced name of the OCIRepository resource, in the\nformat '<kind>/<namespace>/<name>'.",
               "type": "string"
             },
             "history": {
@@ -3675,7 +4167,7 @@
               "additionalProperties": false
             },
             "serviceAccountName": {
-              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe image pull if the service account has attached pull secrets.",
+              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe image pull, either with the pull secrets attached to the service account or with\nan object identity.\nFor more information about object identity:\nhttps://fluxcd.io/flux/integrations/object-identity/",
               "maxLength": 253,
               "type": "string"
             },
@@ -3963,7 +4455,8 @@
                       "type": "object"
                     },
                     "refspec": {
-                      "description": "Refspec specifies the Git Refspec to use for a push operation.\nIf both Branch and Refspec are provided, then the commit is pushed\nto the branch and also using the specified refspec.\nFor more details about Git Refspecs, see:\nhttps://git-scm.com/book/en/v2/Git-Internals-The-Refspec",
+                      "description": "Refspec specifies the Git Refspec to use for a push operation.\nIf both Branch and Refspec are provided, then the commit is pushed\nto the branch and also using the specified refspec.\nDeletion refspecs and refspecs prefixed with '+' are not supported.\nFor more details about Git Refspecs, see:\nhttps://git-scm.com/book/en/v2/Git-Internals-The-Refspec",
+                      "pattern": "^$|^[^+:]",
                       "type": "string"
                     }
                   },
@@ -3979,6 +4472,11 @@
             },
             "interval": {
               "description": "Interval gives an lower bound for how often the automation\nrun should be attempted.",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
+              "type": "string"
+            },
+            "policyChangeDelay": {
+              "description": "PolicyChangeDelay delays the run triggered by ImagePolicy changes, so\nthat image updates arriving within the delay are committed together.\nIf PolicySelector is also set, only changes to the selected policies\ntrigger a run. By default, the automation runs as soon as a policy changes.",
               "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m|h))+$",
               "type": "string"
             },
@@ -4516,10 +5014,10 @@
               "type": "string"
             },
             "kubeConfig": {
-              "description": "The KubeConfig for reconciling the Kustomization on a remote cluster.\nWhen used in combination with KustomizationSpec.ServiceAccountName,\nforces the controller to act on behalf of that Service Account at the\ntarget cluster.\nIf the --default-service-account flag is set, its value will be used as\na controller level fallback for when KustomizationSpec.ServiceAccountName\nis empty.",
+              "description": "The KubeConfig for reconciling the Kustomization on a remote cluster.\nWhen used in combination with KustomizationSpec.ServiceAccountName,\nforces the controller to act on behalf of that Service Account at the\ntarget cluster.\nIf the --default-service-account flag is set, its value will be used as\nthe default for KustomizationSpec.ServiceAccountName when it is empty.",
               "properties": {
                 "configMapRef": {
-                  "description": "ConfigMapRef holds an optional name of a ConfigMap that contains\nthe following keys:\n\n- `provider`: the provider to use. One of `aws`, `azure`, `gcp`, or\n   `generic`. Required.\n- `cluster`: the fully qualified resource name of the Kubernetes\n   cluster in the cloud provider API. Not used by the `generic`\n   provider. Required when one of `address` or `ca.crt` is not set.\n- `address`: the address of the Kubernetes API server. Required\n   for `generic`. For the other providers, if not specified, the\n   first address in the cluster resource will be used, and if\n   specified, it must match one of the addresses in the cluster\n   resource.\n   If audiences is not set, will be used as the audience for the\n   `generic` provider.\n- `ca.crt`: the optional PEM-encoded CA certificate for the\n   Kubernetes API server. If not set, the controller will use the\n   CA certificate from the cluster resource.\n- `audiences`: the optional audiences as a list of\n   line-break-separated strings for the Kubernetes ServiceAccount\n   token. Defaults to the `address` for the `generic` provider, or\n   to specific values for the other providers depending on the\n   provider.\n-  `serviceAccountName`: the optional name of the Kubernetes\n   ServiceAccount in the same namespace that should be used\n   for authentication. If not specified, the controller\n   ServiceAccount will be used.\n\nMutually exclusive with SecretRef.",
+                  "description": "ConfigMapRef holds an optional name of a ConfigMap that contains\nthe following keys:\n\n- `provider`: the provider to use. One of `aws`, `azure`, `gcp`, or\n   `generic`. Required.\n- `cluster`: the fully qualified resource name of the Kubernetes\n   cluster in the cloud provider API. Not used by the `generic`\n   provider. Required when one of `address` or `ca.crt` is not set.\n- `address`: the address of the Kubernetes API server. Required\n   for `generic`. For the other providers, if not specified, the\n   first address in the cluster resource will be used, and if\n   specified, it must match one of the addresses in the cluster\n   resource.\n   If audiences is not set, will be used as the audience for the\n   `generic` provider.\n- `ca.crt`: the optional PEM-encoded CA certificate for the\n   Kubernetes API server. If not set, the controller will use the\n   CA certificate from the cluster resource.\n-  `serviceAccountName`: the optional name of the Kubernetes\n   ServiceAccount in the same namespace that should be used\n   for authentication. If not specified, the controller\n   ServiceAccount will be used.\n- `audiences`: the optional audiences as a list of string separated by\n   commas and/or whitespaces/newlines for the Kubernetes ServiceAccount\n   token. Defaults to the `address` for the `generic` provider, or\n   to specific values for the other providers depending on the\n   provider.\n\nMutually exclusive with SecretRef.",
                   "properties": {
                     "name": {
                       "description": "Name of the referent.",
@@ -4555,11 +5053,7 @@
               "x-kubernetes-validations": [
                 {
                   "message": "exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef must be specified",
-                  "rule": "has(self.configMapRef) || has(self.secretRef)"
-                },
-                {
-                  "message": "exactly one of spec.kubeConfig.configMapRef or spec.kubeConfig.secretRef must be specified",
-                  "rule": "!has(self.configMapRef) || !has(self.secretRef)"
+                  "rule": "has(self.configMapRef) != has(self.secretRef)"
                 }
               ],
               "additionalProperties": false
@@ -5008,7 +5502,6 @@
               "additionalProperties": false
             },
             "provider": {
-              "default": "generic",
               "description": "The provider used for authentication, can be 'aws', 'azure', 'gcp' or 'generic'.\nWhen not specified, defaults to 'generic'.",
               "enum": [
                 "generic",
@@ -5070,7 +5563,7 @@
               "additionalProperties": false
             },
             "serviceAccountName": {
-              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe image pull if the service account has attached pull secrets. For more information:\nhttps://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account",
+              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate\nthe image pull, either with the pull secrets attached to the service account or with\nan object identity.\nFor more information about object identity:\nhttps://fluxcd.io/flux/integrations/object-identity/\nFor more information about image pull secrets:\nhttps://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#add-imagepullsecrets-to-a-service-account",
               "type": "string"
             },
             "suspend": {
@@ -5078,7 +5571,6 @@
               "type": "boolean"
             },
             "timeout": {
-              "default": "60s",
               "description": "The timeout for remote OCI Repository operations like pulling, defaults to 60s.",
               "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m))+$",
               "type": "string"
@@ -5159,10 +5651,6 @@
               "additionalProperties": false
             }
           },
-          "required": [
-            "interval",
-            "url"
-          ],
           "type": "object",
           "additionalProperties": false
         },
@@ -5308,12 +5796,180 @@
               "type": "object",
               "additionalProperties": false
             },
+            "sourceVerificationFingerprint": {
+              "description": "SourceVerificationFingerprint is the fingerprint of the verification\nmaterial used to verify the signature of the current Artifact. It is\nused to detect changes to the verification policy, such as a key\nrotation, that require the current revision to be verified again.",
+              "type": "string"
+            },
             "url": {
               "description": "URL is the download link for the artifact output of the last OCI Repository sync.",
               "type": "string"
             }
           },
           "type": "object",
+          "additionalProperties": false
+        }
+      },
+      "type": "object",
+      "x-kubernetes-validations": [
+        {
+          "message": "spec.url is required",
+          "rule": "has(self.spec) && has(self.spec.url)"
+        },
+        {
+          "message": "spec.interval is required",
+          "rule": "has(self.spec) && has(self.spec.interval)"
+        }
+      ]
+    },
+    "notification.toolkit.fluxcd.io.v1.Provider": {
+      "description": "Provider is the Schema for the providers API",
+      "properties": {
+        "apiVersion": {
+          "description": "APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+          "type": "string",
+          "enum": [
+            "notification.toolkit.fluxcd.io/v1"
+          ]
+        },
+        "kind": {
+          "description": "Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+          "type": "string",
+          "enum": [
+            "Provider"
+          ]
+        },
+        "metadata": {
+          "type": "object"
+        },
+        "spec": {
+          "description": "ProviderSpec defines the desired state of the Provider.",
+          "properties": {
+            "address": {
+              "description": "Address specifies the endpoint, in a generic sense, to where alerts are sent.\nWhat kind of endpoint depends on the specific Provider type being used.\nFor the generic Provider, for example, this is an HTTP/S address.\nFor other Provider types this could be a project ID or a namespace.",
+              "maxLength": 2048,
+              "type": "string"
+            },
+            "certSecretRef": {
+              "description": "CertSecretRef specifies the Secret containing TLS certificates\nfor secure communication.\n\nSupported configurations:\n- CA-only: Server authentication (provide ca.crt only)\n- mTLS: Mutual authentication (provide ca.crt + tls.crt + tls.key)\n- Client-only: Client authentication with system CA (provide tls.crt + tls.key only)\n\nLegacy keys \"caFile\", \"certFile\", \"keyFile\" are supported but deprecated. Use \"ca.crt\", \"tls.crt\", \"tls.key\" instead.",
+              "properties": {
+                "name": {
+                  "description": "Name of the referent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            },
+            "channel": {
+              "description": "Channel specifies the destination channel where events should be posted.",
+              "maxLength": 2048,
+              "type": "string"
+            },
+            "commitStatusExpr": {
+              "description": "CommitStatusExpr is a CEL expression that evaluates to a string value\nthat can be used to generate a custom commit status message for use\nwith eligible Provider types (github, gitlab, gitea, bitbucketserver,\nbitbucket, azuredevops). Supported variables are: event, provider,\nand alert.",
+              "type": "string"
+            },
+            "proxySecretRef": {
+              "description": "ProxySecretRef specifies the Secret containing the proxy configuration\nfor this Provider. The Secret should contain an 'address' key with the\nHTTP/S address of the proxy server. Optional 'username' and 'password'\nkeys can be provided for proxy authentication.",
+              "properties": {
+                "name": {
+                  "description": "Name of the referent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            },
+            "secretRef": {
+              "description": "SecretRef specifies the Secret containing the authentication\ncredentials for this Provider.",
+              "properties": {
+                "name": {
+                  "description": "Name of the referent.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "type": "object",
+              "additionalProperties": false
+            },
+            "serviceAccountName": {
+              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to\nauthenticate with cloud provider services through object identity.\nThis enables multi-tenant authentication without storing static credentials.\n\nSupported provider types: azureeventhub, azuredevops, googlepubsub\n\nWhen specified, the controller will:\n1. Create an OIDC token for the specified ServiceAccount\n2. Exchange it for cloud provider credentials via STS\n3. Use the obtained credentials for API authentication\n\nWhen unspecified, the controller's workload identity is used (single-tenant).\n\nAn error is thrown if static credentials are also defined in SecretRef.",
+              "type": "string"
+            },
+            "suspend": {
+              "description": "Suspend tells the controller to suspend subsequent\nevents handling for this Provider.",
+              "type": "boolean"
+            },
+            "timeout": {
+              "description": "Timeout for sending alerts to the Provider.",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ms|s|m))+$",
+              "type": "string"
+            },
+            "type": {
+              "description": "Type specifies which Provider implementation to use.",
+              "enum": [
+                "slack",
+                "discord",
+                "msteams",
+                "rocket",
+                "generic",
+                "generic-hmac",
+                "github",
+                "gitlab",
+                "gitea",
+                "giteapullrequestcomment",
+                "bitbucketserver",
+                "bitbucket",
+                "azuredevops",
+                "googlechat",
+                "googlepubsub",
+                "webex",
+                "sentry",
+                "azureeventhub",
+                "telegram",
+                "lark",
+                "matrix",
+                "opsgenie",
+                "alertmanager",
+                "grafana",
+                "githubdispatch",
+                "githubpullrequestcomment",
+                "gitlabmergerequestcomment",
+                "pagerduty",
+                "datadog",
+                "nats",
+                "zulip",
+                "otel",
+                "zoom",
+                "incident.io",
+                "mastodon"
+              ],
+              "type": "string"
+            },
+            "username": {
+              "description": "Username specifies the name under which events are posted.",
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object",
+          "x-kubernetes-validations": [
+            {
+              "message": "spec.commitStatusExpr is only supported for the 'github', 'gitlab', 'gitea', 'bitbucketserver', 'bitbucket', 'azuredevops' provider types",
+              "rule": "self.type == 'github' || self.type == 'gitlab' || self.type == 'gitea' || self.type == 'bitbucketserver' || self.type == 'bitbucket' || self.type == 'azuredevops' || !has(self.commitStatusExpr)"
+            }
+          ],
           "additionalProperties": false
         }
       },
@@ -5410,7 +6066,7 @@
               "additionalProperties": false
             },
             "serviceAccountName": {
-              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to\nauthenticate with cloud provider services through workload identity.\nThis enables multi-tenant authentication without storing static credentials.\n\nSupported provider types: azureeventhub, azuredevops, googlepubsub\n\nWhen specified, the controller will:\n1. Create an OIDC token for the specified ServiceAccount\n2. Exchange it for cloud provider credentials via STS\n3. Use the obtained credentials for API authentication\n\nWhen unspecified, controller-level authentication is used (single-tenant).\n\nAn error is thrown if static credentials are also defined in SecretRef.\nThis field requires the ObjectLevelWorkloadIdentity feature gate to be enabled.",
+              "description": "ServiceAccountName is the name of the Kubernetes ServiceAccount used to\nauthenticate with cloud provider services through workload identity.\nThis enables multi-tenant authentication without storing static credentials.\n\nSupported provider types: azureeventhub, azuredevops, googlepubsub\n\nWhen specified, the controller will:\n1. Create an OIDC token for the specified ServiceAccount\n2. Exchange it for cloud provider credentials via STS\n3. Use the obtained credentials for API authentication\n\nWhen unspecified, controller-level authentication is used (single-tenant).\n\nAn error is thrown if static credentials are also defined in SecretRef.",
               "type": "string"
             },
             "suspend": {
@@ -5456,7 +6112,9 @@
                 "datadog",
                 "nats",
                 "zulip",
-                "otel"
+                "otel",
+                "zoom",
+                "incident.io"
               ],
               "type": "string"
             },
