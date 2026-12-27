@@ -39,7 +39,7 @@ spec:
     namespace: n8n
     image:
       repository: n8nio/n8n
-      tag: "1.123.112@sha256:1808e70fe00b929697aeb63b07e4eb7c848444dede064333797092695ddb51a2"
+      tag: "2.50.20@sha256:d4b2b985a3eda8e9766a4157094ddcd66043bb93619584ac585cb75d31f92e35"
     main:
       service:
         type: LoadBalancer
@@ -48,7 +48,50 @@ spec:
       persistence:
         enabled: true
         type: existing
-        existingClaim: n8n-pvc
+        existingClaim: n8n-data-ssd
+      # One-time copy from the old NFS volume. Remove after the move is verified.
+      extraVolumes:
+        - name: nfs-data
+          persistentVolumeClaim:
+            claimName: n8n-pvc
+            readOnly: true
+      initContainers:
+        - name: migrate-from-nfs
+          image: docker.io/library/python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+          command: ["python3", "-c"]
+          args:
+            - |
+              import os, pathlib, shutil, sqlite3
+              src, dst = pathlib.Path("/nfs-data"), pathlib.Path("/data")
+              marker = dst / ".migrated-from-nfs"
+              if marker.exists():
+                  raise SystemExit(0)
+              for entry in src.iterdir():
+                  if entry.name.startswith(("database.sqlite", "backup-pre-")):
+                      continue
+                  if entry.is_dir():
+                      shutil.copytree(entry, dst / entry.name, dirs_exist_ok=True, symlinks=True)
+                  else:
+                      shutil.copy2(entry, dst / entry.name)
+              os.chmod(dst / "config", 0o600)
+              target = dst / "database.sqlite"
+              shutil.copy2(src / "database.sqlite", target)
+              journal = src / "database.sqlite-journal"
+              if journal.exists():
+                  shutil.copy2(journal, dst / journal.name)
+              db = sqlite3.connect(target)
+              result = db.execute("PRAGMA integrity_check").fetchone()[0]
+              db.close()
+              if result != "ok":
+                  raise SystemExit(f"integrity_check failed: {result}")
+              marker.touch()
+              print("copied from NFS")
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: nfs-data
+              mountPath: /nfs-data
+              readOnly: true
       config:
         webohook_url: https://n8n.takutk.com
       extraEnv:
