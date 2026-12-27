@@ -53,7 +53,7 @@ if ((${#rendered_files[@]} == 0)); then
   exit 1
 fi
 
-kubeconform \
+if ! kubeconform \
   -strict \
   -summary \
   -verbose \
@@ -62,7 +62,17 @@ kubeconform \
   -kubernetes-version 1.36.0 \
   -schema-location default \
   -schema-location "file://${flux_schema_root}" \
-  "${rendered_files[@]}" > "${render_root}/kubeconform.json"
+  "${rendered_files[@]}" > "${render_root}/kubeconform.json"; then
+  # The report goes to a file, so print the failing resources before exiting.
+  ruby -rjson -e '
+    JSON.parse(File.read(ARGV.fetch(0))).fetch("resources", []).each do |r|
+      next unless %w[statusInvalid statusError].include?(r["status"])
+      warn "#{r["filename"]}: #{r["kind"]}/#{r["name"]}: #{r["status"]}: #{r["msg"]}"
+    end
+  ' "${render_root}/kubeconform.json" >&2 || true
+  echo "kubeconform failed" >&2
+  exit 1
+fi
 
 ruby scripts/validate-kubeconform-policy.rb "${render_root}/kubeconform.json"
 
