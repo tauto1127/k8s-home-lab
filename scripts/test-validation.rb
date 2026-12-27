@@ -1748,7 +1748,8 @@ def test_jellyfin_preparation_contract
     "name" => "jellyfin",
     "namespace" => "flux-system"
   }, "Jellyfin chart sourceRef drifted")
-  assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+\.\d+@sha256:[0-9a-f]{64}\z/), "Jellyfin image must be pinned by version and digest")
+  # Jellyfin releases are numbered X.Y since 12.0.
+  assert(helm.dig("spec", "values", "image", "tag").to_s.match?(/\A\d+\.\d+(\.\d+)?@sha256:[0-9a-f]{64}\z/), "Jellyfin image must be pinned by version and digest")
   assert(helm.dig("spec", "values", "service", "annotations", "metallb.universe.tf/loadBalancerIPs") == "192.168.11.208", "Jellyfin MetalLB IP drifted")
   assert(helm.dig("spec", "install", "disableTakeOwnership") == true, "Jellyfin adopt flag drifted")
   media_volume = Array(helm.dig("spec", "values", "volumes")).find { |volume| volume["name"] == "media-nextcloud" }
