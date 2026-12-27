@@ -8,8 +8,8 @@ merge すると Flux が既存 Helm release を adopt し、Helm reconcile が�
 
 ## 構成（ライブ照合 2026-09-11）
 
-- Namespace/release: `jellyfin`（Helm revision 7, deployed, chart `jellyfin-3.2.0`）
-- Chart: `https://jellyfin.github.io/jellyfin-helm` / `jellyfin` `3.2.0`
+- Namespace/release: `jellyfin`（Helm revision 7, deployed, chart `jellyfin-3.7.0`）
+- Chart: `https://jellyfin.github.io/jellyfin-helm` / `jellyfin` `3.7.0`
 - Image: `docker.io/jellyfin/jellyfin:10.11.11@sha256:0b901391a662862eddb5dc55d244d7883cbb6236ef5b9a6ea82abc78a89819f0`（ライブ imageID。chart appVersion は `10.11.8` だが稼働 tag は `10.11.11`）
 - Service: LoadBalancer `192.168.11.208`、annotation `metallb.universe.tf/loadBalancerIPs`
 - Ingress: disabled

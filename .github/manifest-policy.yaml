@@ -857,7 +857,7 @@ fluxActivation:
         name: jellyfin
       chart:
         name: jellyfin
-        version: 3.2.0
+        version: 3.7.0
         repository:
           apiVersion: source.toolkit.fluxcd.io/v1
           kind: HelmRepository
