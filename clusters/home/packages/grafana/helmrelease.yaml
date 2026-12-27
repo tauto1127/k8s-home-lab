@@ -15,7 +15,7 @@ spec:
   chart:
     spec:
       chart: k8s-monitoring
-      version: 3.5.3
+      version: 4.6.4
       sourceRef:
         kind: HelmRepository
         name: grafana
@@ -38,8 +38,9 @@ spec:
   values:
     cluster:
       name: my-cluster
+    # v4 keys destinations by name; the Alloy component names derive from these keys.
     destinations:
-      - name: grafana-cloud-metrics
+      grafana-cloud-metrics:
         type: prometheus
         url: https://prometheus-prod-49-prod-ap-northeast-0.grafana.net./api/prom/push
         auth:
@@ -52,7 +53,7 @@ spec:
           create: false
           name: grafana-external-secrets
           namespace: grafana
-      - name: grafana-cloud-logs
+      grafana-cloud-logs:
         type: loki
         url: https://logs-prod-030.grafana.net./loki/api/v1/push
         auth:
@@ -65,7 +66,7 @@ spec:
           create: false
           name: grafana-external-secrets
           namespace: grafana
-      - name: gc-otlp-endpoint
+      gc-otlp-endpoint:
         type: otlp
         url: https://otlp-gateway-prod-ap-northeast-0.grafana.net./otlp
         protocol: http
@@ -85,16 +86,31 @@ spec:
           enabled: true
         traces:
           enabled: true
+    telemetryServices:
+      kube-state-metrics:
+        deploy: true
+      node-exporter:
+        deploy: true
     clusterMetrics:
       enabled: true
+      collector: alloy-metrics
+    hostMetrics:
+      enabled: true
+      collector: alloy-metrics
+      linuxHosts:
+        enabled: true
     clusterEvents:
       enabled: true
-    podLogs:
+      collector: alloy-singleton
+    podLogsViaLoki:
       enabled: true
+      collector: alloy-logs
     nodeLogs:
       enabled: true
+      collector: alloy-logs
     applicationObservability:
       enabled: true
+      collector: alloy-receiver
       receivers:
         otlp:
           grpc:
@@ -106,217 +122,224 @@ spec:
         zipkin:
           enabled: true
           port: 9411
-    alloy-metrics:
-      enabled: true
-      # Scrape CloudNativePG instance metrics (port 9187) and forward to the
-      # existing grafana_cloud_metrics remote_write. CNPG has no ServiceMonitor
-      # discovery in this chart, so it is scraped by endpoint discovery.
-      extraConfig: |-
-        discovery.kubernetes "cnpg_pods" {
-          role = "pod"
-          namespaces {
-            names = ["pg"]
+    collectors:
+      alloy-metrics:
+        presets: [clustered, statefulset]
+        # Scrape CloudNativePG instance metrics (port 9187) and forward to the
+        # existing grafana_cloud_metrics remote_write. CNPG has no ServiceMonitor
+        # discovery in this chart, so it is scraped by endpoint discovery.
+        extraConfig: |-
+          discovery.kubernetes "cnpg_pods" {
+            role = "pod"
+            namespaces {
+              names = ["pg"]
+            }
           }
-        }
 
-        discovery.relabel "cnpg_pods" {
-          targets = discovery.kubernetes.cnpg_pods.targets
-          rule {
-            source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
-            regex         = "my-pgsql-cluster"
-            action        = "keep"
+          discovery.relabel "cnpg_pods" {
+            targets = discovery.kubernetes.cnpg_pods.targets
+            rule {
+              source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
+              regex         = "my-pgsql-cluster"
+              action        = "keep"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_phase"]
+              regex         = "Running"
+              action        = "keep"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_ip"]
+              target_label  = "__address__"
+              replacement   = "$1:9187"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_namespace"]
+              target_label  = "namespace"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_name"]
+              target_label  = "pod"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
+              target_label  = "cluster_name"
+            }
+            rule {
+              target_label  = "job"
+              replacement   = "integrations/cloudnativepg"
+            }
           }
-          rule {
-            source_labels = ["__meta_kubernetes_pod_phase"]
-            regex         = "Running"
-            action        = "keep"
-          }
-          rule {
-            source_labels = ["__meta_kubernetes_pod_ip"]
-            target_label  = "__address__"
-            replacement   = "$1:9187"
-          }
-          rule {
-            source_labels = ["__meta_kubernetes_namespace"]
-            target_label  = "namespace"
-          }
-          rule {
-            source_labels = ["__meta_kubernetes_pod_name"]
-            target_label  = "pod"
-          }
-          rule {
-            source_labels = ["__meta_kubernetes_pod_label_cnpg_io_cluster"]
-            target_label  = "cluster_name"
-          }
-          rule {
-            target_label  = "job"
-            replacement   = "integrations/cloudnativepg"
-          }
-        }
 
-        prometheus.scrape "cnpg" {
-          targets          = discovery.relabel.cnpg_pods.output
-          job_name         = "integrations/cloudnativepg"
-          scrape_interval  = "30s"
-          scrape_timeout   = "10s"
-          scheme           = "http"
-          clustering {
-            enabled = true
+          prometheus.scrape "cnpg" {
+            targets          = discovery.relabel.cnpg_pods.output
+            job_name         = "integrations/cloudnativepg"
+            scrape_interval  = "30s"
+            scrape_timeout   = "10s"
+            scheme           = "http"
+            clustering {
+              enabled = true
+            }
+            forward_to = [prometheus.remote_write.grafana_cloud_metrics.receiver]
           }
-          forward_to = [prometheus.remote_write.grafana_cloud_metrics.receiver]
-        }
-      alloy:
-        extraEnv:
-          - name: GCLOUD_RW_API_KEY
-            valueFrom:
-              secretKeyRef:
-                name: grafana-external-secrets
-                key: grafana
-          - name: CLUSTER_NAME
-            value: my-cluster
-          - name: NAMESPACE
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          - name: POD_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.name
-          - name: GCLOUD_FM_COLLECTOR_ID
-            value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-$(POD_NAME)
-      remoteConfig:
-        enabled: true
-        url: https://fleet-management-prod-019.grafana.net
-        auth:
-          type: basic
-          # With secret.create=false every credential is read from the external Secret,
-          # so the non-secret username is passed as a raw Alloy string literal.
-          usernameFrom: '"1209355"'
-          passwordKey: grafana
-        secret:
-          create: false
-          name: grafana-external-secrets
-          namespace: grafana
-    alloy-singleton:
-      enabled: true
-      alloy:
-        extraEnv:
-          - name: GCLOUD_RW_API_KEY
-            valueFrom:
-              secretKeyRef:
-                name: grafana-external-secrets
-                key: grafana
-          - name: CLUSTER_NAME
-            value: my-cluster
-          - name: NAMESPACE
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          - name: POD_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.name
-          - name: GCLOUD_FM_COLLECTOR_ID
-            value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-$(POD_NAME)
-      remoteConfig:
-        enabled: true
-        url: https://fleet-management-prod-019.grafana.net
-        auth:
-          type: basic
-          # With secret.create=false every credential is read from the external Secret,
-          # so the non-secret username is passed as a raw Alloy string literal.
-          usernameFrom: '"1209355"'
-          passwordKey: grafana
-        secret:
-          create: false
-          name: grafana-external-secrets
-          namespace: grafana
-    alloy-logs:
-      enabled: true
-      alloy:
-        extraEnv:
-          - name: GCLOUD_RW_API_KEY
-            valueFrom:
-              secretKeyRef:
-                name: grafana-external-secrets
-                key: grafana
-          - name: CLUSTER_NAME
-            value: my-cluster
-          - name: NAMESPACE
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          - name: POD_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.name
-          - name: NODE_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: spec.nodeName
-          - name: GCLOUD_FM_COLLECTOR_ID
-            value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-alloy-logs-$(NODE_NAME)
-      remoteConfig:
-        enabled: true
-        url: https://fleet-management-prod-019.grafana.net
-        auth:
-          type: basic
-          # With secret.create=false every credential is read from the external Secret,
-          # so the non-secret username is passed as a raw Alloy string literal.
-          usernameFrom: '"1209355"'
-          passwordKey: grafana
-        secret:
-          create: false
-          name: grafana-external-secrets
-          namespace: grafana
-    alloy-receiver:
-      enabled: true
-      alloy:
-        extraPorts:
-          - name: otlp-grpc
-            port: 4317
-            targetPort: 4317
-            protocol: TCP
-          - name: otlp-http
-            port: 4318
-            targetPort: 4318
-            protocol: TCP
-          - name: zipkin
-            port: 9411
-            targetPort: 9411
-            protocol: TCP
-        extraEnv:
-          - name: GCLOUD_RW_API_KEY
-            valueFrom:
-              secretKeyRef:
-                name: grafana-external-secrets
-                key: grafana
-          - name: CLUSTER_NAME
-            value: my-cluster
-          - name: NAMESPACE
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.namespace
-          - name: POD_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: metadata.name
-          - name: NODE_NAME
-            valueFrom:
-              fieldRef:
-                fieldPath: spec.nodeName
-          - name: GCLOUD_FM_COLLECTOR_ID
-            value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-alloy-receiver-$(NODE_NAME)
-      remoteConfig:
-        enabled: true
-        url: https://fleet-management-prod-019.grafana.net
-        auth:
-          type: basic
-          # With secret.create=false every credential is read from the external Secret,
-          # so the non-secret username is passed as a raw Alloy string literal.
-          usernameFrom: '"1209355"'
-          passwordKey: grafana
-        secret:
-          create: false
-          name: grafana-external-secrets
-          namespace: grafana
+        alloy:
+          extraEnv:
+            - name: GCLOUD_RW_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-external-secrets
+                  key: grafana
+            - name: CLUSTER_NAME
+              value: my-cluster
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: GCLOUD_FM_COLLECTOR_ID
+              value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-$(POD_NAME)
+        remoteConfig:
+          enabled: true
+          url: https://fleet-management-prod-019.grafana.net
+          # Keep the collector IDs used with chart v3. The v4 default for DaemonSets
+          # reads K8S_NODE_NAME, which the chart does not set, so its IDs would collide.
+          collectorIdFrom: sys.env("GCLOUD_FM_COLLECTOR_ID")
+          auth:
+            type: basic
+            # With secret.create=false every credential is read from the external Secret,
+            # so the non-secret username is passed as a raw Alloy string literal.
+            usernameFrom: '"1209355"'
+            passwordKey: grafana
+          secret:
+            create: false
+            name: grafana-external-secrets
+            namespace: grafana
+      alloy-singleton:
+        presets: [singleton]
+        alloy:
+          extraEnv:
+            - name: GCLOUD_RW_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-external-secrets
+                  key: grafana
+            - name: CLUSTER_NAME
+              value: my-cluster
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: GCLOUD_FM_COLLECTOR_ID
+              value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-$(POD_NAME)
+        remoteConfig:
+          enabled: true
+          url: https://fleet-management-prod-019.grafana.net
+          collectorIdFrom: sys.env("GCLOUD_FM_COLLECTOR_ID")
+          auth:
+            type: basic
+            # With secret.create=false every credential is read from the external Secret,
+            # so the non-secret username is passed as a raw Alloy string literal.
+            usernameFrom: '"1209355"'
+            passwordKey: grafana
+          secret:
+            create: false
+            name: grafana-external-secrets
+            namespace: grafana
+      alloy-logs:
+        presets: [filesystem-log-reader, daemonset]
+        alloy:
+          extraEnv:
+            - name: GCLOUD_RW_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-external-secrets
+                  key: grafana
+            - name: CLUSTER_NAME
+              value: my-cluster
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: GCLOUD_FM_COLLECTOR_ID
+              value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-alloy-logs-$(NODE_NAME)
+        remoteConfig:
+          enabled: true
+          url: https://fleet-management-prod-019.grafana.net
+          collectorIdFrom: sys.env("GCLOUD_FM_COLLECTOR_ID")
+          auth:
+            type: basic
+            # With secret.create=false every credential is read from the external Secret,
+            # so the non-secret username is passed as a raw Alloy string literal.
+            usernameFrom: '"1209355"'
+            passwordKey: grafana
+          secret:
+            create: false
+            name: grafana-external-secrets
+            namespace: grafana
+      alloy-receiver:
+        presets: [daemonset]
+        alloy:
+          extraPorts:
+            - name: otlp-grpc
+              port: 4317
+              targetPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              port: 4318
+              targetPort: 4318
+              protocol: TCP
+            - name: zipkin
+              port: 9411
+              targetPort: 9411
+              protocol: TCP
+          extraEnv:
+            - name: GCLOUD_RW_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: grafana-external-secrets
+                  key: grafana
+            - name: CLUSTER_NAME
+              value: my-cluster
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: GCLOUD_FM_COLLECTOR_ID
+              value: grafana-k8s-monitoring-$(CLUSTER_NAME)-$(NAMESPACE)-alloy-receiver-$(NODE_NAME)
+        remoteConfig:
+          enabled: true
+          url: https://fleet-management-prod-019.grafana.net
+          collectorIdFrom: sys.env("GCLOUD_FM_COLLECTOR_ID")
+          auth:
+            type: basic
+            # With secret.create=false every credential is read from the external Secret,
+            # so the non-secret username is passed as a raw Alloy string literal.
+            usernameFrom: '"1209355"'
+            passwordKey: grafana
+          secret:
+            create: false
+            name: grafana-external-secrets
+            namespace: grafana

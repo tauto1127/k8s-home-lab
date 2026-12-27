@@ -32,7 +32,15 @@ revision 2（2026-09-11）で values を `passwordFrom: grafana-external-secrets
 live の ExternalSecret は、ローカルで手動 apply された secretKey `grafana-external-secrets` の定義になっていた。
 config activation で Git の定義（secretKey `grafana`）に戻る。
 
-## 構成（ライブ照合 2026-09-11）
+## chart v4 への更新（2026-12-27）
+
+- `destinations` と `collectors` は名前をキーにした map。機能ごとに `collector` を指定する。
+- node-exporter と kube-state-metrics は `telemetryServices` で明示的に配置する。
+- `remoteConfig.collectorIdFrom` を必ず指定する。既定値は DaemonSet で `K8S_NODE_NAME` を参照するが、
+  chart はこの環境変数を設定しないため、ノード間で collector ID が重複する。
+- Pod ログは、Alloy の起動後に書かれた行だけを集める（v4 の既定）。
+
+## 構成（ライブ照合 2026-09-11、chart v3 当時）
 
 - Namespace: `grafana`
 - Parent Helm release: `grafana-k8s-monitoring` revision 2, chart `k8s-monitoring-3.5.3`
