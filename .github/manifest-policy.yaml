@@ -1002,15 +1002,15 @@ allowedMissingSchemas:
     reason: This preparation CI intentionally has no offline schema for the CRD; no operator/server gate is run here.
 
 remoteKustomizeResources:
-  - url: https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v0.15.0/manifest.yaml
-    sha256: 1c483eae12a7424ad28ac66bdfee771b510ee8e234cb8756c3ade7254cef2fad
+  - url: https://github.com/cloudnative-pg/plugin-barman-cloud/releases/download/v0.16.0/manifest.yaml
+    sha256: aee614683892dd4b44ff9f7afaca55254f1c28de17abbaa0552bf2e1228f7155
     reason: Pin the Barman Cloud plugin manifest bytes used by Kustomize.
 
 renderedSecretExceptions:
   - sourcePath: middlewares/pg-operator/kustomization.yaml
     namespace: pg-operator
     kind: Secret
-    name: plugin-barman-cloud-2b4mtt7m69
+    name: plugin-barman-cloud-5kkd8f288d
     allowedKeys:
       - SIDECAR_IMAGE
     reason: Upstream Barman Cloud plugin uses a generated non-credential Secret for its sidecar image configuration.
