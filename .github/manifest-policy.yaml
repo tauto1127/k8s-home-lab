@@ -761,7 +761,7 @@ fluxActivation:
         name: kong
       chart:
         name: kong
-        version: 2.52.0
+        version: 3.4.2
         repository:
           apiVersion: source.toolkit.fluxcd.io/v1
           kind: HelmRepository
@@ -769,8 +769,8 @@ fluxActivation:
           name: kong
           url: https://charts.konghq.com
         artifact:
-          url: https://github.com/Kong/charts/releases/download/kong-2.52.0/kong-2.52.0.tgz
-          sha256: d531501f1ce6baf2906fb2a625208342ededb5e28ad7347f1376934b4bc948c7
+          url: https://github.com/Kong/charts/releases/download/kong-3.4.2/kong-3.4.2.tgz
+          sha256: 7e12a1f77b514c94f842bdc0d3439034189fe6ea60a8ba135fab305fd4d6ff65
           crdInventory:
             pathPrefix: kong/crds/
             count: 1
