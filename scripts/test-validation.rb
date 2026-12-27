@@ -1739,7 +1739,7 @@ def test_jellyfin_preparation_contract
   assert(helm.dig("spec", "install", "crds") == "Skip", "Jellyfin install.crds must be Skip")
   assert(helm.dig("spec", "upgrade", "crds") == "Skip", "Jellyfin upgrade.crds must be Skip")
   assert(helm.dig("spec", "chart", "spec", "chart") == "jellyfin", "Jellyfin chart name drifted")
-  assert(helm.dig("spec", "chart", "spec", "version") == "3.2.0", "Jellyfin chart version drifted")
+  assert(helm.dig("spec", "chart", "spec", "version") == "3.7.0", "Jellyfin chart version drifted")
   assert(helm.dig("spec", "chart", "spec", "sourceRef") == {
     "kind" => "HelmRepository",
     "name" => "jellyfin",
